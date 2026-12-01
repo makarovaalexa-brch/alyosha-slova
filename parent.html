@@ -4,86 +4,144 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Для мамы</title>
-<link rel="stylesheet" href="game.css?v=3">
+<link rel="stylesheet" href="game.css?v=5">
 <style>
 body { font-size:17px; }
-.wrap { max-width:1100px; margin:0 auto; padding:10px 24px 60px; }
-h2 { color:var(--green); margin:26px 0 8px; }
-.sum { display:flex; gap:14px; flex-wrap:wrap; }
-.sum div { background:#fff; border-radius:14px; padding:12px 18px; font-size:16px; } .sum b { font-size:26px; display:block; }
-.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px; }
-.w { background:#fff; border-radius:14px; padding:8px; display:flex; gap:10px; align-items:center; }
-.w img { width:54px; height:54px; border-radius:10px; object-fit:cover; }
-.w .t { font-size:19px; font-weight:700; } .w .l { font-size:13px; color:#7A7468; }
-.w.l6 { background:#E3F3E9; } .w.l0 { opacity:.55; }
-.w select { font-size:12px; margin-top:2px; }
-textarea { width:100%; height:160px; font-size:15px; border-radius:12px; padding:10px; border:1px solid #D8D1C2; }
+.wrap { max-width:1000px; margin:0 auto; padding:10px 24px 60px; }
+h2 { color:var(--green); margin:22px 0 10px; font-size:22px; }
+.note { color:#6A6458; font-size:15px; margin:4px 0 10px; }
 .btn { background:var(--green); color:#fff; border-radius:12px; padding:10px 18px; font-size:16px; }
 .btn.red { background:var(--no); }
+textarea { width:100%; height:160px; font-size:15px; border-radius:12px; padding:10px; border:1px solid #D8D1C2; }
 table { border-collapse:collapse; background:#fff; border-radius:12px; } td, th { padding:6px 14px; text-align:left; }
-.note { color:#6A6458; font-size:15px; }
+
+/* chapter switcher: big and first */
+.chaps { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:14px; }
+.chap { background:#fff; border:3px solid #E4DDCC; border-radius:18px; padding:14px 16px; text-align:left; cursor:pointer; font:inherit; }
+.chap .i { font-size:34px; } .chap .t { font-size:22px; font-weight:700; } .chap .c { font-size:14px; color:#7A7468; }
+.chap.on { border-color:var(--green); background:#EAF5EF; box-shadow:0 4px 0 #1F5C4533; }
+.chap.on .t::after { content:' ✓'; color:var(--green); }
+.sum { display:flex; gap:12px; flex-wrap:wrap; margin-top:14px; }
+.sum div { background:#fff; border-radius:14px; padding:10px 16px; font-size:15px; } .sum b { font-size:24px; display:block; }
+
+/* collapsible sections */
+details { background:#fff; border-radius:16px; margin:12px 0; padding:4px 16px; }
+details > summary { cursor:pointer; font-size:20px; font-weight:700; color:var(--green); padding:10px 0; list-style:none; }
+details > summary::before { content:'▸ '; } details[open] > summary::before { content:'▾ '; }
+details details { background:#FBF8F1; margin:8px 0; }
+details details > summary { font-size:18px; color:#4A4438; }
+.words { width:100%; background:none; margin-bottom:10px; }
+.words th { font-size:13px; color:#8A8577; font-weight:400; padding:2px 10px; }
+.words td { padding:3px 10px; border-top:1px solid #EEE8DA; font-size:16px; }
+.words td.w { font-weight:700; width:30%; }
+.words td.i { color:#7A7468; font-size:13px; }
+.words tr.l6 td.w::after { content:' ⭐'; } .words tr.l0 td.w { color:#A9A394; font-weight:400; }
+.words select { font-size:14px; }
+.words h4 { margin:10px 0 2px; }
+.grp { margin:12px 0 2px; font-size:15px; font-weight:700; color:#8A6A2A; }
+
+/* PIN */
+#pin { position:fixed; inset:0; background:#FBF1DC; z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; }
+#pin input { font-size:40px; width:200px; text-align:center; letter-spacing:12px; border-radius:16px; border:3px solid #D8D1C2; padding:8px; }
+#pin .bad { color:var(--no); min-height:24px; }
 </style>
 </head>
 <body>
+<div id="pin"><div style="font-size:26px;font-weight:700;color:var(--green)">Для мамы 🔒</div>
+  <input id="pinIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off" autofocus>
+  <div class="bad" id="pinBad"></div>
+  <button class="btn" onclick="location.href='play.html'">← назад к игре</button></div>
+
 <header><button class="home" onclick="location.href='play.html'">🏠</button><div style="font-size:24px;font-weight:700;color:var(--green)">Для мамы</div></header>
 <div class="wrap">
+  <h2>Глава</h2>
+  <div class="note">New words come only from the chosen chapter; earlier chapters keep coming back for review.</div>
+  <div class="chaps" id="chaps"></div>
   <div class="sum" id="sum"></div>
 
-  <h2>Слова</h2>
-  <div class="note">Each word climbs: знакомство → найди картинку → найди слово → читаю сам → собери слово → выучено ⭐ (a collected card).
-  Up a stage after <b id="nrow"></b> right first time in a row; down a stage after 2 misses in a row. Learned cards are never taken away; they come back for review after 1, 3, 7, 14, 30 days. You can set a word's stage by hand.</div>
-  <div id="groups"></div>
+  <details id="d_words"><summary>Слова</summary>
+    <div class="note">Each word climbs: знакомство → найди картинку → найди слово → читаю сам → собери слово → выучено ⭐.
+    Up a stage after <b id="nrow"></b> right first time in a row; down after 2 misses in a row. Learned words come back for review after 1, 3, 7, 14, 30 days. You can set a stage by hand.</div>
+    <div id="groups"></div>
+  </details>
 
-  <h2>Настройки</h2>
-  <table>
-    <tr><td>Current chapter (new words come from here)</td><td><select id="s_chapter"></select></td></tr>
-    <tr><td>Old-chapter words mixed in per session</td><td><input type="number" min="0" max="6" id="s_oldPerSession"></td></tr>
-    <tr><td>Voice (the Russian voices this browser has; each browser and device has its own)</td><td><select id="s_voiceName"></select> <button class="btn" type="button" onclick="d.settings.voiceName=$('#s_voiceName').value; applyVoice(d); say('Ёлка. Колокольчик. Испекла.')">▶ проверить</button></td></tr>
-    <tr><td>Voice speed (1 = normal; 0.8 slower, 1.1 faster)</td><td><input type="number" min="0.5" max="1.5" step="0.05" id="s_voiceRate"> <button class="btn" type="button" onclick="d.settings.voiceRate=+$('#s_voiceRate').value; applyVoice(d); say('Ёлка. Колокольчик. Испекла.')">▶ проверить</button></td></tr>
-    <tr><td>Right in a row to move up</td><td><input type="number" min="1" max="6" id="s_inARow"></td></tr>
-    <tr><td>Words being learnt at once</td><td><input type="number" min="1" max="10" id="s_maxLearning"></td></tr>
-    <tr><td>Questions per session</td><td><input type="number" min="4" max="30" id="s_sessionLength"></td></tr>
-    <tr><td>New words per session (max)</td><td><input type="number" min="0" max="6" id="s_newPerSession"></td></tr>
-    <tr><td>Song only if wrong answers ≤</td><td><input type="number" min="0" max="30" id="s_maxWrong"></td></tr>
-  </table>
-  <p><button class="btn" id="saveS">Сохранить настройки</button></p>
+  <details id="d_sess"><summary>Последние занятия</summary><table id="sess" style="margin-bottom:12px"></table></details>
 
-  <h2>Последние занятия</h2>
-  <table id="sess"></table>
+  <details id="d_set"><summary>Настройки</summary>
+    <table style="margin-bottom:10px">
+      <tr><td>Earlier-chapter words mixed in per session</td><td><input type="number" min="0" max="6" id="s_oldPerSession"></td></tr>
+      <tr><td>Voice (each browser and device has its own)</td><td><select id="s_voiceName"></select> <button class="btn" type="button" onclick="d.settings.voiceName=$('#s_voiceName').value; applyVoice(d); say('Ёлка. Колокольчик. Испекла.')">▶ проверить</button></td></tr>
+      <tr><td>Voice speed (1 = normal; 0.8 slower, 1.1 faster)</td><td><input type="number" min="0.5" max="1.5" step="0.05" id="s_voiceRate"> <button class="btn" type="button" onclick="d.settings.voiceRate=+$('#s_voiceRate').value; applyVoice(d); say('Ёлка. Колокольчик. Испекла.')">▶ проверить</button></td></tr>
+      <tr><td>Right in a row to move up</td><td><input type="number" min="1" max="6" id="s_inARow"></td></tr>
+      <tr><td>Words being learnt at once</td><td><input type="number" min="1" max="10" id="s_maxLearning"></td></tr>
+      <tr><td>Questions per session</td><td><input type="number" min="4" max="30" id="s_sessionLength"></td></tr>
+      <tr><td>New words per session (max)</td><td><input type="number" min="0" max="6" id="s_newPerSession"></td></tr>
+      <tr><td>Song only if wrong answers ≤</td><td><input type="number" min="0" max="30" id="s_maxWrong"></td></tr>
+    </table>
+    <p><button class="btn" id="saveS">Сохранить настройки</button></p>
+  </details>
 
-  <h2>Песенки (призы)</h2>
-  <div class="note">One per line: a YouTube link, then a space, then the title. Under 5 minutes works best. He gets the next one after a session where he really tried.</div>
-  <textarea id="vids"></textarea>
-  <p><button class="btn" id="saveV">Сохранить песенки</button></p>
+  <details id="d_vids"><summary>Песенки (призы) — <span id="vchap"></span></summary>
+    <div class="note">For the chosen chapter. One per line: a YouTube link, a space, the title. Under 5 minutes works best. He gets the next one after a session where he really tried.</div>
+    <textarea id="vids"></textarea>
+    <p><button class="btn" id="saveV">Сохранить песенки</button></p>
+  </details>
 
-  <h2>Для проверки</h2>
-  <p><a href="words.html">Слова: демо</a> — try any step by hand (does not change his progress).</p>
+  <details id="d_backup"><summary>Резервная копия</summary>
+    <div class="note">Progress is kept inside this browser only. Download a copy now and then (e.g. every Sunday). The same file also moves his progress to another browser or computer.</div>
+    <p><button class="btn" id="backup">⬇ Скачать копию</button> &nbsp; <label class="btn" style="cursor:pointer">⬆ Восстановить из файла<input type="file" id="restore" accept=".json" hidden></label></p>
+  </details>
 
-  <h2>Резервная копия</h2>
-  <div class="note">Progress is kept inside this browser only. Download a copy now and then (e.g. every Sunday). The same file also moves his progress to another browser or computer.</div>
-  <p><button class="btn" id="backup">⬇ Скачать копию</button> &nbsp; <label class="btn" style="cursor:pointer">⬆ Восстановить из файла<input type="file" id="restore" accept=".json" hidden></label></p>
-
-  <h2>Сброс</h2>
-  <button class="btn red" id="reset">Начать всё сначала</button>
+  <details id="d_more"><summary>Ещё</summary>
+    <p><a href="words.html">Слова: демо</a> — try any step by hand (does not change his progress).</p>
+    <p><button class="btn red" id="reset">Начать всё сначала</button> &nbsp; <span class="note">wipes all progress and stars in this browser</span></p>
+  </details>
 </div>
-<script src="words-data.js?v=3"></script>
-<script src="game.js?v=3"></script>
-<script src="progress.js?v=3"></script>
-<script src="videos.js?v=3"></script>
+<script src="words-data.js?v=5"></script>
+<script src="game.js?v=5"></script>
+<script src="progress.js?v=5"></script>
+<script src="videos.js?v=5"></script>
 <script>
+// ---- PIN: keeps little hands out (not real security) ----
+const PIN = '1307';
+if (sessionStorage.getItem('parentOK') === '1') $('#pin').remove();
+else $('#pinIn').oninput = e => {
+  const v = e.target.value; if (v.length < 4) { $('#pinBad').textContent = ''; return; }
+  if (v === PIN) { sessionStorage.setItem('parentOK', '1'); $('#pin').remove(); }
+  else { $('#pinBad').textContent = 'Неверный код'; e.target.value = ''; }
+};
+
 const d = loadAll(); applyVoice(d);
-const GN = { tree:'Ёлка', frost:'Дед Мороз', baking:'Выпечка', verbs:'Глаголы', food:'Еда', home:'Дом', extra:'Ещё', bath:'Ванная', body:'Тело', bverbs:'Глаголы (купание)', toilet:'Туалет', opp:'Какой?' };
+const GN = { tree:'Ёлка', frost:'Дед Мороз', baking:'Выпечка', verbs:'Глаголы', food:'Еда', home:'Дом', extra:'Ещё', bath:'Ванная', body:'Тело', bverbs:'Глаголы', toilet:'Туалет', opp:'Какой?' };
 const SET = ['inARow', 'maxLearning', 'sessionLength', 'newPerSession', 'maxWrong', 'oldPerSession', 'voiceRate'];
+const openCh = new Set([d.settings.chapter]);          // which chapters are unfolded in «Слова»
+const words = c => W.filter(w => c.groups.includes(w.g));
+
 function draw() {
-  const ps = W.map(w => wp(d, w.id));
-  $('#sum').innerHTML = `<div><b>${ps.filter(p => p.learned).length}</b>выучено</div><div><b>${ps.filter(p => p.stage >= 1 && p.stage <= 5).length}</b>учит</div><div><b>${ps.filter(p => p.stage === 0).length}</b>впереди</div><div><b>${d.stars}</b>звёзд</div>`;
+  const cur = CHAPTERS.find(c => c.id === d.settings.chapter) || CHAPTERS[0];
+  $('#chaps').innerHTML = CHAPTERS.map(c => { const ws = words(c);
+    return `<button class="chap ${c === cur ? 'on' : ''}" data-ch="${c.id}"><div class="i">${c.icon}</div><div class="t">${c.title}</div>
+      <div class="c">${ws.filter(w => wp(d, w.id).learned).length} / ${ws.length} выучено</div></button>`; }).join('');
+  document.querySelectorAll('.chap').forEach(b => b.onclick = () => {
+    if (b.dataset.ch === d.settings.chapter) return;
+    d.settings.chapter = b.dataset.ch; openCh.add(b.dataset.ch); saveAll(d); draw();
+  });
+  const ps = words(cur).map(w => wp(d, w.id));
+  $('#sum').innerHTML = `<div><b>${ps.filter(p => p.learned).length}</b>выучено</div><div><b>${ps.filter(p => p.stage >= 1 && p.stage <= 5).length}</b>учит</div>` +
+    `<div><b>${ps.filter(p => p.stage === 0).length}</b>впереди</div><div><b>${d.stars}</b>звёзд всего</div>`;
   $('#nrow').textContent = d.settings.inARow;
-  $('#groups').innerHTML = GROUP_ORDER.map(g => `<h3>${GN[g]}</h3><div class="grid">` + W.filter(w => w.g === g).map(w => {
-    const p = wp(d, w.id);
-    const sel = Object.entries(STAGE_NAME).filter(([k]) => +k !== 1).map(([k, v]) => `<option value="${k}" ${+k === p.stage ? 'selected' : ''}>${v}</option>`).join('');
-    const info = (p.run ? '✓'.repeat(p.run) + ' ' : '') + (p.learned && p.stage !== 6 ? '⭐ повтор ' : '') + (p.due ? 'проверка ' + p.due : '');
-    return `<div class="w ${p.learned ? 'l6' : p.stage === 0 ? 'l0' : ''}"><img src="${img(w)}"><div><div class="t">${plain(w.w)}</div><div class="l">${info}</div><select data-id="${w.id}">${sel}</select></div></div>`;
-  }).join('') + '</div>').join('');
+  // words: one fold per chapter, a plain list per group (pictures are in his «Мои слова»)
+  $('#groups').innerHTML = CHAPTERS.map(c => {
+    const ws = words(c), got = ws.filter(w => wp(d, w.id).learned).length;
+    return `<details data-ch="${c.id}" ${openCh.has(c.id) ? 'open' : ''}><summary>${c.icon} ${c.title} — ${got} / ${ws.length}</summary>` +
+      c.groups.map(g => `<div class="grp">${GN[g] || g}</div><table class="words">` + W.filter(w => w.g === g).map(w => {
+        const p = wp(d, w.id);
+        const sel = Object.entries(STAGE_NAME).filter(([k]) => +k !== 1).map(([k, v]) => `<option value="${k}" ${+k === p.stage ? 'selected' : ''}>${v}</option>`).join('');
+        const info = (p.run ? '✓'.repeat(p.run) + ' ' : '') + (p.learned && p.stage !== 6 ? 'повторяет ' : '') + (p.due ? 'проверка ' + p.due : '');
+        return `<tr class="${p.learned ? 'l6' : p.stage === 0 ? 'l0' : ''}"><td class="w">${plain(w.w)}</td><td><select data-id="${w.id}">${sel}</select></td><td class="i">${info}</td></tr>`;
+      }).join('') + '</table>').join('') + '</details>';
+  }).join('');
+  document.querySelectorAll('#groups details').forEach(x => x.ontoggle = () => x.open ? openCh.add(x.dataset.ch) : openCh.delete(x.dataset.ch));
   document.querySelectorAll('select[data-id]').forEach(s => s.onchange = () => {
     const p = wp(d, s.dataset.id); p.stage = +s.value; p.run = 0; p.wrong = 0;
     if (p.stage === 6) { p.learned = true; p.learnedOn = p.learnedOn || today(); p.review = 0; p.due = addDays(today(), REVIEW[0]); }
@@ -93,9 +151,9 @@ function draw() {
   });
   SET.forEach(k => $('#s_' + k).value = d.settings[k]);
   fillVoices();
-  $('#s_chapter').innerHTML = CHAPTERS.map(c => `<option value="${c.id}" ${c.id === d.settings.chapter ? 'selected' : ''}>${c.icon} ${c.title}</option>`).join('');
   $('#sess').innerHTML = '<tr><th>День</th><th>Сам, с 1-го раза</th><th>Ошибки</th><th>Новые карточки</th></tr>' +
     d.sessions.slice(-12).reverse().map(s => `<tr><td>${s.day}</td><td>${s.own}</td><td>${s.wrong}</td><td>${s.learned}</td></tr>`).join('');
+  $('#vchap').textContent = cur.icon + ' ' + cur.title;
   $('#vids').value = videoList(d).map(v => `https://www.youtube.com/watch?v=${v.id} ${v.title}`).join('\n');
 }
 function fillVoices() {
@@ -104,10 +162,11 @@ function fillVoices() {
 }
 speechSynthesis.onvoiceschanged = fillVoices;   // voices load a moment after the page
 setTimeout(fillVoices, 700); setTimeout(fillVoices, 2500);
-$('#saveS').onclick = () => { SET.forEach(k => d.settings[k] = Math.max(0, +$('#s_' + k).value || DEFAULT_SETTINGS[k])); d.settings.voiceName = $('#s_voiceName').value; d.settings.chapter = $('#s_chapter').value; saveAll(d); draw(); alert('Сохранено'); };
+$('#saveS').onclick = () => { SET.forEach(k => d.settings[k] = Math.max(0, +$('#s_' + k).value || DEFAULT_SETTINGS[k])); d.settings.voiceName = $('#s_voiceName').value; saveAll(d); draw(); alert('Сохранено'); };
 $('#saveV').onclick = () => {
   const list = $('#vids').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [u, ...t] = l.split(' '); return { id: videoId(u), title: t.join(' ') || 'Песенка' }; }).filter(v => v.id);
-  d.videos = list; saveAll(d); draw(); alert('Сохранено: ' + list.length);
+  if (!d.videos || Array.isArray(d.videos)) d.videos = Array.isArray(d.videos) ? { xmas: d.videos } : {};
+  d.videos[d.settings.chapter] = list; saveAll(d); draw(); alert('Сохранено: ' + list.length);
 };
 $('#backup').onclick = () => {
   const blob = new Blob([JSON.stringify(loadAll(), null, 1)], { type: 'application/json' });

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Алёша · Слова</title>
-<link rel="stylesheet" href="game.css?v=3">
+<link rel="stylesheet" href="game.css?v=5">
 <style>
 .top { display:flex; align-items:center; gap:16px; padding:12px 20px; min-height:76px; }
 .top .stars { margin-left:auto; font-size:42px; color:var(--gold); font-weight:700; background:#fff; border-radius:18px; padding:6px 18px; box-shadow:0 3px 0 #0002; }
@@ -96,10 +96,10 @@ body.playing .snow { opacity:0; }
 <main id="stage"></main>
 <button class="mama" onclick="location.href='parent.html'">для мамы</button>
 
-<script src="words-data.js?v=3"></script>
-<script src="game.js?v=3"></script>
-<script src="progress.js?v=3"></script>
-<script src="videos.js?v=3"></script>
+<script src="words-data.js?v=5"></script>
+<script src="game.js?v=5"></script>
+<script src="progress.js?v=5"></script>
+<script src="videos.js?v=5"></script>
 <script>
 const data = loadAll(); applyVoice(data);
 const CH = CHAPTERS.find(c => c.id === data.settings.chapter) || CHAPTERS[0];   // current chapter sets the look
@@ -207,7 +207,7 @@ function song() {
   const list = videoList(data);
   if (!list.length) { home(); return; }
   let left = list.filter(v => !data.prizes.includes(v.id));
-  if (!left.length) { data.prizes = []; left = list; }
+  if (!left.length) { data.prizes = data.prizes.filter(id => !list.some(v => v.id === id)); left = list; }   // start this chapter's list again
   const v = left[0]; data.prizes.push(v.id); saveAll(data);
   const embed = location.protocol.startsWith('http');
   $('#stage').innerHTML = `<div class="center" style="margin-top:1vh"><div class="msg" style="font-size:28px">${v.title}</div>` +
