@@ -59,6 +59,10 @@ table { border-collapse:collapse; background:#fff; border-radius:12px; } td, th 
   <h2>Для проверки</h2>
   <p><a href="words.html">Слова: демо</a> — try any step by hand (does not change his progress).</p>
 
+  <h2>Резервная копия</h2>
+  <div class="note">Progress is kept inside this browser only. Download a copy now and then (e.g. every Sunday). The same file also moves his progress to another browser or computer.</div>
+  <p><button class="btn" id="backup">⬇ Скачать копию</button> &nbsp; <label class="btn" style="cursor:pointer">⬆ Восстановить из файла<input type="file" id="restore" accept=".json" hidden></label></p>
+
   <h2>Сброс</h2>
   <button class="btn red" id="reset">Начать всё сначала</button>
 </div>
@@ -104,6 +108,19 @@ $('#saveS').onclick = () => { SET.forEach(k => d.settings[k] = Math.max(0, +$('#
 $('#saveV').onclick = () => {
   const list = $('#vids').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [u, ...t] = l.split(' '); return { id: videoId(u), title: t.join(' ') || 'Песенка' }; }).filter(v => v.id);
   d.videos = list; saveAll(d); draw(); alert('Сохранено: ' + list.length);
+};
+$('#backup').onclick = () => {
+  const blob = new Blob([JSON.stringify(loadAll(), null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `alyosha-progress-${today()}.json`; a.click();
+};
+$('#restore').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(txt => {
+    let x; try { x = JSON.parse(txt); } catch { return alert('Это не файл копии.'); }
+    if (!x || !x.words || !x.settings) return alert('Это не файл копии.');
+    const n = Object.values(x.words).filter(p => p.learned).length;
+    if (confirm(`Восстановить копию? В ней выучено слов: ${n}, звёзд: ${x.stars}. Текущий прогресс в этом браузере заменится.`)) { saveAll(x); location.reload(); }
+  });
 };
 $('#reset').onclick = () => { if (confirm('Стереть весь прогресс и звёзды?')) { localStorage.removeItem(KEY); location.reload(); } };
 draw();
