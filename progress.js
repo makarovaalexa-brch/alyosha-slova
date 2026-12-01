@@ -1,0 +1,90 @@
+// Word progress (localStorage), following the Butterfly Maths scheme.
+//
+// Each word climbs stages:
+//   0 not met · 1 знакомство (shown once) · 2 найди картинку · 3 найди слово · 4 читаю сам
+//   5 собери слово (skipped for 1-syllable words) · 6 learned = a collected card ⭐
+// - Up one stage: inARow right-first-time answers in a row at that stage (default 3). No daily limit.
+// - Down one stage: 2 wrong first tries in a row at that stage (never below stage 2).
+// - At most maxLearning words on stages 1–5 at once; a new word starts when one is learned.
+// - Learned cards are never taken away. They come back for review after 1, 3, 7, 14, 30 days, then
+//   every 30; a miss sends the word back to «читаю сам» practice behind the scenes (card stays).
+// - Chapters (themes): new words only from the current chapter (and unfinished earlier ones).
+//   Learned words from ALL chapters keep their reviews, plus up to oldPerSession extra
+//   questions on old-chapter words each session, so earlier themes are never dropped.
+
+const KEY = 'alyosha.words.v3';   // v2 = Mum's testing, wiped 30 Nov 2026
+const REVIEW = [1, 3, 7, 14, 30];
+const STAGE_STEP = { 1:'meet', 2:'find', 3:'word', 4:'read', 5:'build' };
+const STAGE_NAME = { 0:'не начато', 1:'знакомство', 2:'найди картинку', 3:'найди слово', 4:'читаю сам', 5:'собери слово', 6:'выучено ⭐' };
+const DEFAULT_SETTINGS = { inARow: 3, maxLearning: 4, sessionLength: 15, maxWrong: 7, newPerSession: 3, chapter: CHAPTERS[0].id, oldPerSession: 2, voiceRate: 0.95 };
+
+function today() { return (window.FAKE_DAY || new Date()).toLocaleDateString('en-CA'); }   // YYYY-MM-DD local
+const addDays = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
+
+function blank() { return { words: {}, stars: 0, sessions: [], videos: null, prizes: [], settings: { ...DEFAULT_SETTINGS } }; }
+function loadAll() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { d.settings = { ...DEFAULT_SETTINGS, ...d.settings }; return d; } } catch {} return blank(); }
+function applyVoice(d) { window.VOICE_RATE = d.settings.voiceRate; }
+function saveAll(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
+function wp(d, id) { return d.words[id] || (d.words[id] = { stage: 0, run: 0, wrong: 0, learned: false, review: 0, due: null, seen: null, learnedOn: null }); }
+const byOrder = () => [...W].sort((a, b) => GROUP_ORDER.indexOf(a.g) - GROUP_ORDER.indexOf(b.g));
+
+// What to ask for a word right now
+function stepFor(d, w) {
+  const p = wp(d, w.id);
+  if (p.stage <= 1) return 'meet';
+  if (p.stage === 6) return pick(canBuild(w) ? ['find', 'word', 'read', 'build'] : ['find', 'word', 'read'], 1)[0];  // review
+  return STAGE_STEP[p.stage];
+}
+
+// Record one answer. Returns what happened: 'up' | 'down' | 'learned' | null
+function record(d, w, step, own) {
+  const p = wp(d, w.id), t = today(), need = d.settings.inARow;
+  p.seen = t;
+  if (step === 'meet') { p.stage = 2; p.run = 0; p.wrong = 0; return null; }
+  if (p.stage === 6) {                                    // review of a learned word
+    if (own) { p.review++; p.due = addDays(t, REVIEW[Math.min(p.review, REVIEW.length - 1)]); return null; }
+    p.stage = 4; p.run = 0; p.wrong = 0; p.due = null; return 'down';
+  }
+  if (own) {
+    p.wrong = 0; p.run++;
+    if (p.run >= need) {
+      p.run = 0; p.stage++;
+      if (p.stage === 5 && !canBuild(w)) p.stage = 6;
+      if (p.stage === 6) {
+        const first = !p.learned;
+        p.learned = true; p.learnedOn = p.learnedOn || t; p.review = 0; p.due = addDays(t, REVIEW[0]);
+        return first ? 'learned' : 'up';
+      }
+      return 'up';
+    }
+    return null;
+  }
+  p.run = 0; p.wrong++;
+  if (p.wrong >= 2 && p.stage > 2) { p.stage--; p.wrong = 0; return 'down'; }
+  return null;
+}
+
+// Choose the next word to ask, live (stages change during a session).
+// state: { asked: Map id->count, last: id, fresh: n }
+function nextWord(d, state) {
+  const s = d.settings, t = today(), order = byOrder(), P = w => wp(d, w.id);
+  const learning = order.filter(w => P(w).stage >= 1 && P(w).stage <= 5);
+  // new words come from the current chapter, or earlier chapters not finished yet — never later ones
+  const upTo = CHAPTERS.findIndex(c => c.id === s.chapter);
+  const open = w => CHAPTERS.indexOf(chapterOf(w)) <= (upTo < 0 ? 0 : upTo);
+  if (learning.length < s.maxLearning && state.fresh < s.newPerSession) {     // room for a new word
+    const w = order.find(w => P(w).stage === 0 && open(w));
+    if (w) { state.fresh++; P(w).stage = 1; return w; }
+  }
+  const due = order.filter(w => P(w).stage === 6 && P(w).due && P(w).due <= t && !state.asked.get(w.id) && w.id !== state.last);
+  if (due.length && Math.random() < 0.35) return due[0];
+  // keep old chapters alive: a couple of learned words from earlier chapters each session, even if not due
+  const cur = CHAPTERS[upTo < 0 ? 0 : upTo];
+  const old = order.filter(w => P(w).learned && P(w).stage === 6 && chapterOf(w) !== cur && !state.asked.get(w.id) && w.id !== state.last);
+  if (old.length && (state.old || 0) < s.oldPerSession && Math.random() < 0.25) { state.old = (state.old || 0) + 1; return pick(old, 1)[0]; }
+  const pool = learning.filter(w => w.id !== state.last);
+  if (!pool.length) return due[0] || learning[0] || null;
+  // random, lower stages a little more often
+  const weighted = pool.flatMap(w => Array(Math.max(1, 6 - P(w).stage)).fill(w));
+  return weighted[Math.floor(Math.random() * weighted.length)];
+}

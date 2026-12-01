@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Алёша · Слова</title>
+<link rel="stylesheet" href="game.css">
+<style>
+.top { display:flex; align-items:center; gap:16px; padding:12px 20px; min-height:76px; }
+.top .stars { margin-left:auto; font-size:42px; color:var(--gold); font-weight:700; background:#fff; border-radius:18px; padding:6px 18px; box-shadow:0 3px 0 #0002; }
+.bar { flex:1; max-width:520px; height:16px; border-radius:8px; background:#E6DDCB; overflow:hidden; }
+.bar i { display:block; height:100%; background:var(--gold); width:0; transition:width .4s; }
+.center { display:flex; flex-direction:column; align-items:center; gap:22px; margin-top:5vh; text-align:center; }
+.play { font-size:52px; font-weight:700; color:#fff; background:var(--green); border-radius:32px; padding:24px 70px; box-shadow:0 6px 0 #0003; }
+.play.alt { background:var(--gold); font-size:34px; padding:16px 44px; }
+.msg { font-size:40px; font-weight:700; color:var(--green); }
+.small { font-size:18px; color:#7A7468; }
+.mama { position:fixed; right:14px; bottom:12px; font-size:14px; color:#9A9588; background:none; }
+/* the word being practised: mini card with stage pips */
+.mini { display:flex; align-items:center; gap:8px; background:#fff; border-radius:14px; padding:6px 10px; box-shadow:0 2px 0 #0001; }
+.mini img { width:44px; height:44px; border-radius:8px; object-fit:cover; }
+.pips { display:flex; gap:4px; } .pips i { width:12px; height:12px; border-radius:50%; background:#E0D8C6; } .pips i.on { background:var(--gold); }
+.pips i.up { animation:pop .6s; }
+/* collection */
+.coll { width:100%; max-width:1150px; margin:0 auto; padding:0 20px 40px; align-self:stretch; }
+.top .home { font-size:38px; background:#fff; border-radius:18px; width:74px; height:74px; box-shadow:0 3px 0 #0002; }
+.chap { font-size:34px; color:var(--ink); margin:20px 0 0; } .chap span { font-size:22px; color:var(--gold); margin-left:12px; } .chap.locked { opacity:.4; }
+.coll h3 { color:var(--green); margin:18px 0 8px; font-size:22px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:12px; }
+.card { position:relative; background:#fff; border-radius:16px; padding:6px; text-align:center; box-shadow:0 3px 0 #0001; }
+.card img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:12px; display:block; }
+.card .n { font-size:18px; font-weight:700; margin-top:4px; min-height:24px; }
+.card.none img { visibility:hidden; } .card.none { background:#EFE7D6; }
+.card.none::after { content:'🎁'; position:absolute; top:34%; left:50%; transform:translate(-50%,-50%); font-size:42px; opacity:.55; }
+.card.learning img { filter:grayscale(.85) opacity(.55); }
+.card.done { box-shadow:0 0 0 4px var(--gold), 0 3px 0 #0002; }
+.card .star { position:absolute; top:-10px; right:-8px; font-size:30px; }
+.card.new { animation:pop .8s; }
+.cstars { display:flex; justify-content:center; gap:2px; font-size:17px; line-height:1; } .cstars b { color:#DDD3BF; } .cstars b.on { color:var(--gold); }
+.card .n { font-size:16px; }
+/* full-screen reveal */
+.reveal { position:fixed; inset:0; background:#FFF8ECf2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; z-index:9; }
+.reveal .card { width:min(360px, 50vh); animation:flip 1s; }
+.reveal .card .n { font-size:44px; }
+@keyframes flip { 0%{transform:rotateY(90deg) scale(.6)} 60%{transform:rotateY(0) scale(1.08)} 100%{transform:none} }
+@keyframes pop { 0%{transform:scale(.2)} 80%{transform:scale(1.2)} }
+.prize { width:min(900px, 92vw); aspect-ratio:16/9; border:0; border-radius:20px; background:#000; }
+.flystar { position:fixed; top:16px; right:40px; font-size:56px; animation:fly 1s forwards; pointer-events:none; z-index:8; }
+@keyframes fly { 0%{transform:translateY(220px) scale(1.6); opacity:0} 40%{opacity:1} 100%{transform:none; opacity:0} }
+
+/* ---------- Christmas look (chapter theme 'xmas') ---------- */
+body.xmas { background: radial-gradient(ellipse at 50% -10%, #FFFDF6 0%, #FBF1DC 55%, #F3E3C4 100%) fixed; }
+.lights { position:fixed; top:0; left:0; right:0; height:34px; pointer-events:none; z-index:1; }
+.lights svg { width:100%; height:34px; display:block; }
+.lights .b { animation:twinkle 2.4s ease-in-out infinite; }
+@keyframes twinkle { 0%,100% { opacity:1; } 50% { opacity:.35; } }
+.top { position:relative; z-index:2; padding-top:48px; }
+.snow { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; transition:opacity .6s; }
+body.playing .snow { opacity:0; }
+.flake { position:absolute; top:-30px; color:#EAF1F8; text-shadow:0 0 2px #8FA9C4; animation:fall linear infinite; }
+@keyframes fall { to { transform:translate(var(--drift), 110vh) rotate(360deg); } }
+main { position:relative; z-index:2; }
+.hero { width:min(360px, 36vh); aspect-ratio:1; border-radius:28px; overflow:hidden; border:8px solid #fff;
+        box-shadow:0 0 0 4px #D4A93A, 0 10px 30px #8A5A1A33; }
+.hero img { width:100%; height:100%; object-fit:cover; display:block; }
+.title-x { font-size:46px; font-weight:700; color:#8E2B22; letter-spacing:.5px; }
+.title-x small { display:block; font-size:22px; color:var(--green); font-weight:400; margin-top:2px; }
+.play { background:linear-gradient(#D24A3C, #A8322A); border:3px solid #E9C46A; box-shadow:0 6px 0 #6E1F19, 0 10px 24px #A8322A44; }
+.play.alt { background:linear-gradient(#2F7A5A, #1F5C45); border:3px solid #E9C46A; box-shadow:0 5px 0 #143D2E; }
+.row-btns { display:grid; grid-template-columns:1fr 1fr; gap:22px; align-items:stretch; width:min(860px, 94vw); }
+.row-btns .play { width:100%; padding:16px 12px; font-size:34px; white-space:nowrap; }
+.chap { font-size:34px; color:#8E2B22; }
+.card.done { box-shadow:0 0 0 4px #D4A93A, 0 3px 0 #0002; }
+/* ---------- bath look (chapter theme 'bath'): aqua, rising bubbles, no fairy lights ---------- */
+body.bath { background: radial-gradient(ellipse at 50% -10%, #FFFFFF 0%, #E6F6F4 55%, #CBEBE7 100%) fixed; }
+body.bath .lights { display:none; } body.bath .top { padding-top:20px; }
+.bubble { position:absolute; bottom:-40px; border-radius:50%; border:2px solid #8FD3CB; background:radial-gradient(circle at 30% 30%, #fff 0 18%, #ffffff55 40%, #BFEAE533 70%); animation:rise linear infinite; }
+@keyframes rise { to { transform:translate(var(--drift), -115vh); } }
+body.bath .play { background:linear-gradient(#3CC2B4, #1A8F84); border:3px solid #FFFFFF; box-shadow:0 6px 0 #0F5F58, 0 10px 24px #1A8F8444; }
+body.bath .play.alt { background:linear-gradient(#F26B5B, #D2473A); border:3px solid #FFFFFF; box-shadow:0 5px 0 #8E2B22; }
+body.bath .hero { box-shadow:0 0 0 4px #3CC2B4, 0 10px 30px #1A8F8433; }
+body.bath .title-x { color:#16766D; } body.bath .title-x small { color:#D2473A; }
+body.bath .chap { color:#16766D; }
+body.playing .snow { opacity:0; }
+</style>
+</head>
+<body class="xmas">
+<div class="snow" id="snow"></div>
+<div class="lights" id="lights"></div>
+<div class="top">
+  <button class="home" id="homeBtn">🏠</button>
+  <div class="mini" id="mini" style="display:none"></div>
+  <div class="bar" id="bar" style="display:none"><i id="fill"></i></div>
+  <div class="stars" id="stars"></div>
+</div>
+<main id="stage"></main>
+<button class="mama" onclick="location.href='parent.html'">для мамы</button>
+
+<script src="words-data.js"></script>
+<script src="game.js"></script>
+<script src="progress.js"></script>
+<script src="videos.js"></script>
+<script>
+const data = loadAll(); applyVoice(data);
+const CH = CHAPTERS.find(c => c.id === data.settings.chapter) || CHAPTERS[0];   // current chapter sets the look
+document.body.className = CH.id;
+const OPEN = W.filter(w => CHAPTERS.indexOf(chapterOf(w)) <= CHAPTERS.indexOf(CH));   // words of chapters he has reached
+const P = w => wp(data, w.id);
+const showStars = () => $('#stars').textContent = '⭐ ' + data.stars;
+const GN = { tree:'Ёлка', frost:'Дед Мороз', baking:'Выпечка', verbs:'Что делали?', food:'Еда', home:'Дома', extra:'Ещё', bath:'Ванная', body:'Тело', bverbs:'Что делали?', toilet:'Туалет', opp:'Какой?' };
+$('#homeBtn').onclick = () => { hush(); home(); };
+showStars();
+
+function topMode(playing) {
+  document.body.classList.toggle('playing', playing);
+  $('#bar').style.display = playing ? '' : 'none';
+  $('#mini').style.display = playing ? '' : 'none';
+  document.querySelector('.mama').style.display = playing ? 'none' : '';
+}
+
+function home() {
+  topMode(false);
+  const learned = OPEN.filter(w => P(w).learned).length;
+  $('#stage').innerHTML = `<div class="center" style="margin-top:2vh;gap:18px">
+    <div class="hero"><img src="${CH.hero}" alt=""></div>
+    <div class="title-x">Привет, Алёша!<small>${CH.icon} ${CH.title}</small></div>
+    <div class="row-btns"><button class="play" id="go">Играть ▶</button>
+    <button class="play alt" id="cards">Мои слова ⭐ ${learned} / ${OPEN.length}</button></div></div>`;
+  $('#go').onclick = session; $('#cards').onclick = () => collection();
+}
+
+// ---------- collection of word cards ----------
+function cardHTML(w, cls = '') {
+  const p = P(w);
+  const state = p.learned ? 'done' : p.stage === 0 ? 'none' : 'learning';
+  const pips = state === 'learning' ? `<div class="cstars">${[2,3,4,5].filter(k => k < 5 || canBuild(w)).map(k => `<b class="${p.stage > k ? 'on' : ''}">★</b>`).join('')}</div>` : '';
+  return `<div class="card ${state} ${cls}"><img src="${img(w)}"><div class="n">${state === 'none' ? '' : plain(w.w)}</div>${pips}${state === 'done' ? '<div class="star">⭐</div>' : ''}</div>`;
+}
+function collection(fresh = []) {
+  topMode(false); hush();
+  const cur = CHAPTERS.findIndex(c => c.id === data.settings.chapter);
+  $('#stage').innerHTML = `<div class="coll">` + CHAPTERS.map((c, ci) => {
+    const ws = W.filter(w => c.groups.includes(w.g)), got = ws.filter(w => P(w).learned).length;
+    if (ci > cur) return `<h2 class="chap locked">${c.icon} ${c.title} 🔒</h2>`;
+    return `<h2 class="chap">${c.icon} ${c.title} <span>${got} / ${ws.length} ⭐</span></h2>` + c.groups.map(g => `<h3>${GN[g] || ''}</h3><div class="cards">` +
+      W.filter(w => w.g === g).map(w => cardHTML(w, fresh.includes(w.id) ? 'new' : '')).join('') + '</div>').join('');
+  }).join('') +
+    `<div class="center" style="margin:30px 0"><button class="next on" id="back">Назад</button></div></div>`;
+  document.querySelectorAll('.coll .card.done, .coll .card.learning').forEach((c, i) => { const w = W.find(x => c.querySelector('img').getAttribute('src') === img(x)); c.onclick = () => say(plain(w.w)); });
+  $('#back').onclick = home;
+}
+
+// ---------- a session ----------
+function mini(w, up) {
+  const p = P(w); const stages = [2,3,4,5].filter(k => k < 5 || canBuild(w));
+  $('#mini').innerHTML = `<div class="pips">${stages.map(k => `<i class="${p.stage > k || p.learned && p.stage === 6 ? 'on' : ''} ${up && p.stage - 1 === k ? 'up' : ''}"></i>`).join('')}</div>`;
+}
+function flyStar() { const s = document.createElement('div'); s.className = 'flystar'; s.textContent = '⭐'; document.body.appendChild(s); setTimeout(() => s.remove(), 1000); }
+function chime() { try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.frequency.setValueAtTime(1320, a.currentTime + .12);
+  g.gain.setValueAtTime(.15, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .5); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .5); } catch {} }
+
+async function reveal(w) {
+  const r = document.createElement('div'); r.className = 'reveal';
+  r.innerHTML = `<div class="msg">Новое слово!</div>${cardHTML(w)}<button class="next on">Ура! ➜</button>`;
+  document.body.appendChild(r); chime();
+  await say('Новое слово!', plain(w.w));
+  await new Promise(res => r.querySelector('.next').onclick = () => { hush(); r.remove(); res(); });
+}
+
+async function session() {
+  topMode(true);
+  const s = data.settings, state = { asked: new Map(), last: null, fresh: 0 };
+  let wrong = 0, own = 0; const fresh = [];
+  for (let i = 0; i < s.sessionLength; i++) {
+    $('#fill').style.width = (100 * i / s.sessionLength) + '%';
+    const w = nextWord(data, state);
+    if (!w) break;
+    const step = stepFor(data, w);
+    state.last = w.id; state.asked.set(w.id, (state.asked.get(w.id) || 0) + 1);
+    mini(w);
+    const r = await ask(step, w, $('#stage'));
+    const what = record(data, w, step, r.firstTry);
+    if (step !== 'meet') { if (r.firstTry) { own++; data.stars++; flyStar(); showStars(); } else wrong++; }
+    saveAll(data);
+    if (what === 'up') { mini(w, true); chime(); }
+    if (what === 'learned') { fresh.push(w.id); await reveal(w); }
+  }
+  $('#fill').style.width = '100%';
+  data.sessions.push({ day: today(), own, wrong, learned: fresh.length });
+  saveAll(data);
+  end(own, wrong, fresh);
+}
+
+function end(own, wrong, fresh) {
+  topMode(false);
+  const tried = wrong <= data.settings.maxWrong;
+  say(tried ? 'Молодец!' : 'Давай в следующий раз медленно.');
+  $('#stage').innerHTML = `<div class="center"><div style="font-size:110px;animation:pop .6s">${tried ? '⭐' : '🙂'}</div>
+    <div class="msg">${tried ? 'Молодец! +' + own + ' ⭐' : 'Давай в следующий раз медленно'}</div>
+    ${tried ? '<button class="play" id="song">Песенка 🎵</button>' : ''}
+    <button class="play alt" id="cards">Мои слова ⭐</button></div>`;
+  if (tried) $('#song').onclick = song;
+  $('#cards').onclick = () => collection(fresh);
+}
+
+function song() {
+  const list = videoList(data);
+  if (!list.length) { home(); return; }
+  let left = list.filter(v => !data.prizes.includes(v.id));
+  if (!left.length) { data.prizes = []; left = list; }
+  const v = left[0]; data.prizes.push(v.id); saveAll(data);
+  const embed = location.protocol.startsWith('http');
+  $('#stage').innerHTML = `<div class="center" style="margin-top:1vh"><div class="msg" style="font-size:28px">${v.title}</div>` +
+    (embed ? `<iframe class="prize" src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0" allow="autoplay; fullscreen" allowfullscreen></iframe>`
+           : `<a class="play" href="https://www.youtube.com/watch?v=${v.id}" target="_blank">Смотреть ▶</a><div class="small">Start the app with «Start Alyosha.bat» to watch inside the game.</div>`) +
+    `<button class="next on" id="done">Готово ✓</button></div>`;
+  $('#done').onclick = home;
+}
+
+// ---------- decorations ----------
+(function lights() {
+  const cols = ['#E2483D', '#F2C318', '#3FA66B', '#3F7FD9', '#F28C28'], n = 26; let svg = '<svg viewBox="0 0 1000 34" preserveAspectRatio="none"><path d="M0 6 ' ;
+  for (let i = 0; i <= n; i++) svg += `Q ${(i + .5) * 1000 / n} 22 ${(i + 1) * 1000 / n} 6 `;
+  svg += '" stroke="#3B4A3A" stroke-width="1.5" fill="none"/>';
+  for (let i = 0; i < n; i++) { const x = (i + .5) * 1000 / n;
+    svg += `<g class="b" style="animation-delay:${(i % 5) * .45}s"><rect x="${x - 2.5}" y="13" width="5" height="4" fill="#556"/><ellipse cx="${x}" cy="23" rx="5" ry="7.5" fill="${cols[i % 5]}"/><ellipse cx="${x}" cy="23" rx="11" ry="12" fill="${cols[i % 5]}" opacity=".18"/></g>`; }
+  $('#lights').innerHTML = svg + '</svg>';
+})();
+(function snow() {
+  let h = '';
+  if (CH.id === 'bath') {
+    for (let i = 0; i < 22; i++) { const s = 14 + Math.random() * 34;
+      h += `<div class="bubble" style="left:${Math.random() * 100}vw;width:${s}px;height:${s}px;opacity:${.5 + Math.random() * .5};--drift:${Math.random() * 60 - 30}px;animation-duration:${10 + Math.random() * 12}s;animation-delay:${-Math.random() * 20}s"></div>`; }
+    $('#snow').innerHTML = h; return;
+  }
+  for (let i = 0; i < 34; i++) h += `<div class="flake" style="left:${Math.random() * 100}vw;font-size:${10 + Math.random() * 16}px;opacity:${.5 + Math.random() * .5};--drift:${Math.random() * 80 - 40}px;animation-duration:${9 + Math.random() * 12}s;animation-delay:${-Math.random() * 20}s">❄</div>`;
+  $('#snow').innerHTML = h;
+})();
+location.hash === '#cards' ? collection() : home();
+</script>
+</body>
+</html>

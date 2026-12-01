@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Слова · демо</title>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<header>
+  <button class="home" onclick="location.href='play.html'">🏠</button>
+  <div class="steps" id="steps"></div>
+</header>
+<div class="goal" id="goal">Demo: try any step with a random word. The real game is «Играть».</div>
+<main id="stage"></main>
+<script src="words-data.js"></script>
+<script src="game.js"></script>
+<script>
+let step = 'meet';
+async function loop() {
+  document.querySelectorAll('.steps button').forEach(b => b.classList.toggle('on', b.dataset.k === step));
+  const pool = step === 'build' ? W.filter(canBuild) : W;
+  const s = step;
+  await ask(s, pool[Math.floor(Math.random() * pool.length)], $('#stage'));
+  if (s === step) loop();
+}
+$('#steps').innerHTML = STEPS.map(s => `<button data-k="${s.k}">${s.name}</button>`).join('');
+document.querySelectorAll('.steps button').forEach(b => b.onclick = () => { step = b.dataset.k; loop(); });
+const h = location.hash.slice(1); if (STEPS.some(s => s.k === h)) step = h;
+loop();
+</script>
+</body>
+</html>

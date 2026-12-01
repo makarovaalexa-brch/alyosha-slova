@@ -1,0 +1,5 @@
+old/
+words-bookcrops/
+*.bat
+serve.py
+__pycache__/

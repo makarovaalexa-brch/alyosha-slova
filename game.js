@@ -1,0 +1,164 @@
+// Shared by words.html (demo) and play.html (daily session).
+// ask(step, word, stage) shows one question and resolves with { firstTry } when he presses «Дальше».
+
+// ----- audio: one voice at a time; clicks while talking are ignored -----
+let finish, token = 0, busy = false;
+function hush() { token++; busy = false; speechSynthesis.cancel(); if (finish) { const f = finish; finish = null; f(); } }
+function speak(text, my) { return new Promise(res => { finish = res;
+  if (my !== token) return res();
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'ru-RU'; u.rate = (window.VOICE_RATE || 0.95);
+  const v = speechSynthesis.getVoices().find(v => v.lang.startsWith('ru')); if (v) u.voice = v;
+  u.onend = u.onerror = () => { finish = null; res(); }; speechSynthesis.speak(u); }); }
+async function say(...texts) { hush(); const my = token; busy = true;
+  for (const t of texts) { await speak(t, my); if (my !== token) return false; } busy = false; return true; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hush(); });
+speechSynthesis.getVoices();
+
+// ----- helpers -----
+const $ = s => document.querySelector(s);
+const plain = s => s.replace(/-/g, '');
+const syls = w => w.split(/[- ]/);                       // 'Дед Мо-роз' -> ['Дед','Мо','роз']
+const img = x => `words/${x.id}.jpg`;
+const canBuild = x => syls(x.w).length > 1 && !x.w.includes(' ');
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+const pick = (arr, n, not = []) => shuffle(arr.filter(x => !not.includes(x))).slice(0, n);
+// wrong options: from the same group (similar things), topped up from others
+// Wrong options are always the same kind of word as the answer: nouns with nouns,
+// 'he' verbs with 'he' verbs, 'she' verbs with 'she' verbs. Same group first (similar things).
+const kind = x => x.sex ? 'verb-' + x.sex : x.adj ? 'adj' : 'noun';
+const near = (t, n) => { const same = pick(W.filter(x => x.g === t.g && kind(x) === kind(t)), n, [t]); return same.concat(pick(W.filter(x => kind(x) === kind(t)), n - same.length, [t, ...same])); };
+function sylHTML(w) { return w.split(' ').map(part => part.split('-').map(s => `<span class="syl">${s}</span>`).join('<span class="dash">-</span>')).join(' '); }
+async function sweep(el) {   // light up the syllables left to right while the word is spoken
+  if (!el) return; const s = el.querySelectorAll('.syl'), my = token;
+  for (const x of s) { if (my !== token) return; s.forEach(y => y.classList.remove('hi')); x.classList.add('hi'); await new Promise(r => setTimeout(r, 380)); }
+  s.forEach(y => y.classList.add('hi')); setTimeout(() => s.forEach(y => y.classList.remove('hi')), 900);
+}
+function celebrate(n = 9) {   // snowflakes and stars flutter up the screen
+  const bits = ['❄️', '⭐', '❄️', '✨', '🎄', '❄️', '⭐'];
+  for (let i = 0; i < n; i++) {
+    const f = document.createElement('div'); f.className = 'flutter';
+    f.innerHTML = `<span>${bits[Math.floor(Math.random() * bits.length)]}</span>`;
+    f.style.left = (5 + Math.random() * 90) + 'vw';
+    f.style.setProperty('--sway', (Math.random() * 120 - 60) + 'px');
+    f.style.fontSize = (28 + Math.random() * 26) + 'px';
+    f.style.animationDelay = (Math.random() * 0.5) + 's';
+    document.body.appendChild(f); setTimeout(() => f.remove(), 4000);
+  }
+}
+function wrong(el) { el.classList.add('no'); setTimeout(() => el.classList.remove('no'), 600); }
+
+const STEPS = [
+  { k:'meet',  name:'1 · Знакомство' },
+  { k:'find',  name:'2 · Найди картинку' },
+  { k:'word',  name:'3 · Найди слово' },
+  { k:'read',  name:'4 · Читаю сам' },
+  { k:'build', name:'5 · Собери слово' },
+];
+
+// ----- one question -----
+function ask(step, t, st) {
+  hush(); st.innerHTML = '';
+  return new Promise(resolve => {
+    let firstTry = true;
+    const more = document.createElement('button'); more.className = 'next'; more.textContent = 'Дальше ➜';
+    more.onclick = () => { hush(); resolve({ firstTry }); };
+    const done = () => more.classList.add('on');
+    const miss = () => { firstTry = false; };
+
+    if (step === 'meet') {
+      st.innerHTML = `<button class="pic"><img src="${img(t)}"></button><div class="big" id="wd">${sylHTML(t.w)}</div>`;
+      const play = () => { sweep($('#wd')); say(plain(t.w)); };
+      st.querySelector('.pic').onclick = play; $('#wd').onclick = play;
+      st.appendChild(more); done(); setTimeout(play, 300); return;
+    }
+
+    if (step === 'find') {
+      const opts = shuffle([t, ...near(t, 2)]);
+      st.innerHTML = `<div style="display:flex;align-items:center;gap:24px"><button class="speaker pulse">🔊</button><div class="big" id="wd" style="font-size:60px">${sylHTML(t.w)}</div></div><div class="row">${opts.map((o, i) => `<button class="pic" data-i="${i}"><img src="${img(o)}"></button>`).join('')}</div>`;
+      const sp = st.querySelector('.speaker'); sp.onclick = () => { sp.classList.remove('pulse'); sweep($('#wd')); say(plain(t.w)); };
+      let solved = false;
+      st.querySelectorAll('.row .pic').forEach(b => b.onclick = async () => {
+        if (solved) return; const o = opts[+b.dataset.i];
+        if (o === t) { solved = true; b.classList.add('ok'); st.querySelectorAll('.row .pic').forEach(x => x !== b && x.classList.add('fade')); done(); celebrate(); say('Да!', plain(t.w)); }
+        else { miss(); wrong(b); say(plain(t.w)); }
+      });
+      st.appendChild(more); setTimeout(() => sp.click(), 400); return;
+    }
+
+    if (step === 'word') {
+      const opts = shuffle([t.w, ...near(t, 2).map(x => x.w)]);
+      st.innerHTML = `<button class="pic"><img src="${img(t)}"></button><div class="row">${opts.map((o, i) => `<button class="word" data-i="${i}">${sylHTML(o)}</button>`).join('')}</div>`;
+      const pic = st.querySelector('.pic'); pic.onclick = () => say(plain(t.w));
+      let solved = false;
+      st.querySelectorAll('.word').forEach(b => b.onclick = async () => {
+        if (solved) return; const o = opts[+b.dataset.i];
+        if (o === t.w) { solved = true; b.classList.add('ok'); st.querySelectorAll('.word').forEach(x => x !== b && x.classList.add('fade')); sweep(b); done(); celebrate(); say('Да!', plain(t.w)); }
+        else { miss(); wrong(b); say(plain(t.w)); }
+      });
+      st.appendChild(more); setTimeout(() => pic.click(), 400); return;
+    }
+
+    if (step === 'read') {
+      const opts = shuffle([t, ...near(t, 2)]);
+      st.innerHTML = `<div class="word" style="font-size:72px" id="wd">${sylHTML(t.w)}</div><div class="row">${opts.map((o, i) => `<button class="pic" data-i="${i}"><img src="${img(o)}"></button>`).join('')}</div>`;
+      let solved = false;
+      st.querySelectorAll('.row .pic').forEach(b => b.onclick = async () => {
+        if (solved) return; const o = opts[+b.dataset.i];
+        if (o === t) { solved = true; b.classList.add('ok'); st.querySelectorAll('.row .pic').forEach(x => x !== b && x.classList.add('fade')); sweep($('#wd')); done(); celebrate(); say('Да!', plain(t.w)); }
+        else { miss(); wrong(b); }   // no sound: he has to read it
+      });
+      st.appendChild(more); return;
+    }
+
+    if (step === 'build') {
+      const syl = syls(t.w);
+      const herrings = W.filter(x => x !== t && kind(x) === kind(t)).flatMap(x => syls(x.w)).filter(s => !syl.includes(s));
+      const tiles = shuffle([...syl, pick(herrings, 1)[0]]).map((s, i) => ({ s, i }));
+      const slots = syl.map(() => null);
+      st.innerHTML = `<button class="pic" style="width:min(260px,30vh);height:min(260px,30vh)"><img src="${img(t)}"></button>
+        <div class="row" id="slots"></div><div class="row" id="pool"></div>`;
+      const pic = st.querySelector('.pic'); pic.onclick = () => say(plain(t.w));
+      let solved = false, dragId = null;
+      const place = (tileI, slotI) => {
+        if (solved) return;
+        const from = slots.indexOf(tileI); if (from >= 0) slots[from] = null;
+        if (slotI == null) slotI = slots.indexOf(null);
+        if (slotI < 0) return;
+        if (slots[slotI] != null && from >= 0) slots[from] = slots[slotI];
+        slots[slotI] = tileI; draw(); check();
+      };
+      const back = k => { if (solved) return; slots[k] = null; draw(); };
+      function draw() {
+        $('#slots').innerHTML = slots.map((ti, k) => ti == null
+          ? `<div class="slot" data-k="${k}"></div>`
+          : `<div class="slot full" data-k="${k}"><span class="tile" draggable="true" data-t="${ti}">${tiles[ti].s}</span></div>`).join('<span class="dash big">-</span>');
+        $('#pool').innerHTML = tiles.filter(x => !slots.includes(x.i)).map(x => `<span class="tile" draggable="true" data-t="${x.i}">${x.s}</span>`).join('');
+        st.querySelectorAll('.tile').forEach(el => {
+          el.onclick = () => { const ti = +el.dataset.t; const k = slots.indexOf(ti); k >= 0 ? back(k) : place(ti); };
+          el.ondragstart = e => { dragId = +el.dataset.t; e.dataTransfer.setData('text', el.dataset.t); };
+        });
+        st.querySelectorAll('.slot').forEach(el => {
+          el.ondragover = e => { e.preventDefault(); el.classList.add('over'); };
+          el.ondragleave = () => el.classList.remove('over');
+          el.ondrop = e => { e.preventDefault(); el.classList.remove('over'); if (dragId != null) place(dragId, +el.dataset.k); dragId = null; };
+        });
+        $('#pool').ondragover = e => e.preventDefault();
+        $('#pool').ondrop = e => { e.preventDefault(); const k = slots.indexOf(dragId); if (k >= 0) back(k); dragId = null; };
+      }
+      async function check() {
+        if (slots.includes(null)) return;
+        if (slots.every((ti, k) => tiles[ti].s === syl[k])) {
+          solved = true; st.querySelectorAll('.slot').forEach(s => s.classList.add('ok'));
+          done(); celebrate(); say('Да!', plain(t.w));
+        } else {   // read out what he built, say it's wrong, clear all boxes
+          miss();
+          const built = slots.map(ti => tiles[ti].s).join('');
+          st.querySelectorAll('.slot').forEach(s => s.classList.add('no'));
+          pendingClear = true;
+          say(built, 'Нет, неправильно.').then(ok => { if (ok) clearNow(); });
+        }
+      }
+      draw(); st.appendChild(more); setTimeout(() => pic.click(), 400); return;
+    }
+  });
+}

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Для мамы</title>
+<link rel="stylesheet" href="game.css">
+<style>
+body { font-size:17px; }
+.wrap { max-width:1100px; margin:0 auto; padding:10px 24px 60px; }
+h2 { color:var(--green); margin:26px 0 8px; }
+.sum { display:flex; gap:14px; flex-wrap:wrap; }
+.sum div { background:#fff; border-radius:14px; padding:12px 18px; font-size:16px; } .sum b { font-size:26px; display:block; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px; }
+.w { background:#fff; border-radius:14px; padding:8px; display:flex; gap:10px; align-items:center; }
+.w img { width:54px; height:54px; border-radius:10px; object-fit:cover; }
+.w .t { font-size:19px; font-weight:700; } .w .l { font-size:13px; color:#7A7468; }
+.w.l6 { background:#E3F3E9; } .w.l0 { opacity:.55; }
+.w select { font-size:12px; margin-top:2px; }
+textarea { width:100%; height:160px; font-size:15px; border-radius:12px; padding:10px; border:1px solid #D8D1C2; }
+.btn { background:var(--green); color:#fff; border-radius:12px; padding:10px 18px; font-size:16px; }
+.btn.red { background:var(--no); }
+table { border-collapse:collapse; background:#fff; border-radius:12px; } td, th { padding:6px 14px; text-align:left; }
+.note { color:#6A6458; font-size:15px; }
+</style>
+</head>
+<body>
+<header><button class="home" onclick="location.href='play.html'">🏠</button><div style="font-size:24px;font-weight:700;color:var(--green)">Для мамы</div></header>
+<div class="wrap">
+  <div class="sum" id="sum"></div>
+
+  <h2>Слова</h2>
+  <div class="note">Each word climbs: знакомство → найди картинку → найди слово → читаю сам → собери слово → выучено ⭐ (a collected card).
+  Up a stage after <b id="nrow"></b> right first time in a row; down a stage after 2 misses in a row. Learned cards are never taken away; they come back for review after 1, 3, 7, 14, 30 days. You can set a word's stage by hand.</div>
+  <div id="groups"></div>
+
+  <h2>Настройки</h2>
+  <table>
+    <tr><td>Current chapter (new words come from here)</td><td><select id="s_chapter"></select></td></tr>
+    <tr><td>Old-chapter words mixed in per session</td><td><input type="number" min="0" max="6" id="s_oldPerSession"></td></tr>
+    <tr><td>Voice speed (1 = normal; 0.8 slower, 1.1 faster)</td><td><input type="number" min="0.5" max="1.5" step="0.05" id="s_voiceRate"> <button class="btn" type="button" onclick="d.settings.voiceRate=+$('#s_voiceRate').value; applyVoice(d); say('Ёлка. Колокольчик. Испекла.')">▶ проверить</button></td></tr>
+    <tr><td>Right in a row to move up</td><td><input type="number" min="1" max="6" id="s_inARow"></td></tr>
+    <tr><td>Words being learnt at once</td><td><input type="number" min="1" max="10" id="s_maxLearning"></td></tr>
+    <tr><td>Questions per session</td><td><input type="number" min="4" max="30" id="s_sessionLength"></td></tr>
+    <tr><td>New words per session (max)</td><td><input type="number" min="0" max="6" id="s_newPerSession"></td></tr>
+    <tr><td>Song only if wrong answers ≤</td><td><input type="number" min="0" max="30" id="s_maxWrong"></td></tr>
+  </table>
+  <p><button class="btn" id="saveS">Сохранить настройки</button></p>
+
+  <h2>Последние занятия</h2>
+  <table id="sess"></table>
+
+  <h2>Песенки (призы)</h2>
+  <div class="note">One per line: a YouTube link, then a space, then the title. Under 5 minutes works best. He gets the next one after a session where he really tried.</div>
+  <textarea id="vids"></textarea>
+  <p><button class="btn" id="saveV">Сохранить песенки</button></p>
+
+  <h2>Для проверки</h2>
+  <p><a href="words.html">Слова: демо</a> — try any step by hand (does not change his progress).</p>
+
+  <h2>Сброс</h2>
+  <button class="btn red" id="reset">Начать всё сначала</button>
+</div>
+<script src="words-data.js"></script>
+<script src="game.js"></script>
+<script src="progress.js"></script>
+<script src="videos.js"></script>
+<script>
+const d = loadAll(); applyVoice(d);
+const GN = { tree:'Ёлка', frost:'Дед Мороз', baking:'Выпечка', verbs:'Глаголы', food:'Еда', home:'Дом', extra:'Ещё', bath:'Ванная', body:'Тело', bverbs:'Глаголы (купание)', toilet:'Туалет', opp:'Какой?' };
+const SET = ['inARow', 'maxLearning', 'sessionLength', 'newPerSession', 'maxWrong', 'oldPerSession', 'voiceRate'];
+function draw() {
+  const ps = W.map(w => wp(d, w.id));
+  $('#sum').innerHTML = `<div><b>${ps.filter(p => p.learned).length}</b>выучено</div><div><b>${ps.filter(p => p.stage >= 1 && p.stage <= 5).length}</b>учит</div><div><b>${ps.filter(p => p.stage === 0).length}</b>впереди</div><div><b>${d.stars}</b>звёзд</div>`;
+  $('#nrow').textContent = d.settings.inARow;
+  $('#groups').innerHTML = GROUP_ORDER.map(g => `<h3>${GN[g]}</h3><div class="grid">` + W.filter(w => w.g === g).map(w => {
+    const p = wp(d, w.id);
+    const sel = Object.entries(STAGE_NAME).filter(([k]) => +k !== 1).map(([k, v]) => `<option value="${k}" ${+k === p.stage ? 'selected' : ''}>${v}</option>`).join('');
+    const info = (p.run ? '✓'.repeat(p.run) + ' ' : '') + (p.learned && p.stage !== 6 ? '⭐ повтор ' : '') + (p.due ? 'проверка ' + p.due : '');
+    return `<div class="w ${p.learned ? 'l6' : p.stage === 0 ? 'l0' : ''}"><img src="${img(w)}"><div><div class="t">${plain(w.w)}</div><div class="l">${info}</div><select data-id="${w.id}">${sel}</select></div></div>`;
+  }).join('') + '</div>').join('');
+  document.querySelectorAll('select[data-id]').forEach(s => s.onchange = () => {
+    const p = wp(d, s.dataset.id); p.stage = +s.value; p.run = 0; p.wrong = 0;
+    if (p.stage === 6) { p.learned = true; p.learnedOn = p.learnedOn || today(); p.review = 0; p.due = addDays(today(), REVIEW[0]); }
+    else p.due = null;
+    if (p.stage === 0) p.learned = false;
+    saveAll(d); draw();
+  });
+  SET.forEach(k => $('#s_' + k).value = d.settings[k]);
+  $('#s_chapter').innerHTML = CHAPTERS.map(c => `<option value="${c.id}" ${c.id === d.settings.chapter ? 'selected' : ''}>${c.icon} ${c.title}</option>`).join('');
+  $('#sess').innerHTML = '<tr><th>День</th><th>Сам, с 1-го раза</th><th>Ошибки</th><th>Новые карточки</th></tr>' +
+    d.sessions.slice(-12).reverse().map(s => `<tr><td>${s.day}</td><td>${s.own}</td><td>${s.wrong}</td><td>${s.learned}</td></tr>`).join('');
+  $('#vids').value = videoList(d).map(v => `https://www.youtube.com/watch?v=${v.id} ${v.title}`).join('\n');
+}
+$('#saveS').onclick = () => { SET.forEach(k => d.settings[k] = Math.max(0, +$('#s_' + k).value || DEFAULT_SETTINGS[k])); d.settings.chapter = $('#s_chapter').value; saveAll(d); draw(); alert('Сохранено'); };
+$('#saveV').onclick = () => {
+  const list = $('#vids').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [u, ...t] = l.split(' '); return { id: videoId(u), title: t.join(' ') || 'Песенка' }; }).filter(v => v.id);
+  d.videos = list; saveAll(d); draw(); alert('Сохранено: ' + list.length);
+};
+$('#reset').onclick = () => { if (confirm('Стереть весь прогресс и звёзды?')) { localStorage.removeItem(KEY); location.reload(); } };
+draw();
+</script>
+</body>
+</html>

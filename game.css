@@ -1,0 +1,55 @@
+@font-face { font-family: Andika; src: url('../layout/fonts/Andika-Regular.ttf'); }
+@font-face { font-family: Andika; font-weight: 700; src: url('../layout/fonts/Andika-Bold.ttf'); }
+:root { --bg:#FFF8EC; --ink:#2A2620; --green:#1F5C45; --soft:#EAF2EE; --gold:#E0A82E; --ok:#2E9E62; --no:#D9574C; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:Andika, sans-serif; background:var(--bg); color:var(--ink); }
+button { font-family:inherit; cursor:pointer; border:none; }
+header { display:flex; align-items:center; gap:10px; padding:12px 20px; flex-wrap:wrap; }
+header .home { font-size:26px; background:#fff; border-radius:12px; width:52px; height:52px; box-shadow:0 2px 0 #0002; }
+.steps { display:flex; gap:6px; flex-wrap:wrap; flex:1; }
+.steps button { background:#fff; border-radius:10px; padding:8px 12px; font-size:15px; box-shadow:0 2px 0 #0001; }
+.steps button.on { background:var(--green); color:#fff; }
+.goal { text-align:center; font-size:15px; color:#7A7468; margin:2px 20px 8px; min-height:20px; }
+main { display:flex; flex-direction:column; align-items:center; gap:18px; padding:4px 20px 30px; }
+.speaker { width:96px; height:96px; border-radius:50%; background:var(--green); color:#fff; font-size:44px; box-shadow:0 5px 0 #0003; }
+.speaker.pulse { animation:pulse 1.2s infinite; }
+@keyframes pulse { 50% { transform:scale(1.07); } }
+.pic { width:min(380px, 46vh); height:min(380px, 46vh); border-radius:24px; overflow:hidden; box-shadow:0 4px 0 #0002; background:#fff; padding:0; border:8px solid #fff; }
+.pic img { width:100%; height:100%; object-fit:cover; display:block; }
+.row { display:flex; gap:22px; justify-content:center; flex-wrap:wrap; }
+.row .pic { width:min(260px, 34vh); height:min(260px, 34vh); }
+.row.four .pic { width:min(220px, 30vh); height:min(220px, 30vh); }
+.pic.ok, .word.ok { border-color:var(--ok); } .pic.no, .word.no { border-color:var(--no); animation:shake .4s; }
+.pic.fade, .word.fade { opacity:.3; }
+@keyframes shake { 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+.big { font-size:72px; font-weight:700; letter-spacing:1px; }
+.syl { transition:color .15s, background .15s; border-radius:10px; padding:0 2px; }
+.syl.hi { color:var(--green); background:#DCEFE5; }
+.dash { color:#C4BDAE; }
+.word { background:#fff; border:6px solid #fff; border-radius:20px; padding:10px 28px; font-size:52px; font-weight:700; box-shadow:0 4px 0 #0002; min-width:220px; }
+.slot { width:150px; height:96px; border-radius:18px; border:4px dashed #CFC6B2; display:flex; align-items:center; justify-content:center; background:#FFFDF7; }
+.slot.full { border-style:solid; border-color:#fff; background:#fff; }
+.slot.over { border-color:var(--green); background:var(--soft); }
+.slot.ok { border-color:var(--ok); } .slot.no { border-color:var(--no); animation:shake .4s; }
+#slots { align-items:center; gap:8px; }
+#slots .dash.big { font-size:52px; }
+.tile { display:inline-block; font-size:52px; font-weight:700; background:#fff; border-radius:16px; padding:6px 22px; box-shadow:0 4px 0 #0002; cursor:grab; user-select:none; }
+.slot .tile { box-shadow:none; padding:0 10px; }
+#pool { min-height:90px; gap:18px; }
+.next { background:var(--gold); color:#fff; font-size:30px; font-weight:700; padding:14px 44px; border-radius:22px; box-shadow:0 5px 0 #0003; visibility:hidden; }
+.next.on { visibility:visible; }
+
+/* Right answer: snowflakes and stars flutter up (adapted from Butterfly Maths' pink butterflies) */
+.flutter { position:fixed; bottom:-60px; pointer-events:none; z-index:900; font-size:40px; line-height:1;
+           animation:flutterUp 3.2s ease-out forwards; }
+.flutter span { display:inline-block; animation:spin 1.6s linear infinite; }
+@keyframes flutterUp {
+  0%   { transform:translate(0, 0) rotate(0deg); opacity:0; }
+  12%  { opacity:1; }
+  50%  { transform:translate(var(--sway), -48vh) rotate(-12deg); }
+  80%  { opacity:1; }
+  100% { transform:translate(calc(var(--sway) * -1), -104vh) rotate(14deg); opacity:0; }
+}
+@keyframes spin { from { transform:rotate(0) scale(1); } 50% { transform:rotate(180deg) scale(.8); } to { transform:rotate(360deg) scale(1); } }
+.pic.ok, .word.ok, .slot.ok { animation:bounceOk .5s; }
+@keyframes bounceOk { 0%,100% { transform:scale(1); } 45% { transform:scale(1.1) rotate(-2deg); } }
