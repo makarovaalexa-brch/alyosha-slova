@@ -36,12 +36,15 @@ const kind = x => x.sex ? 'verb-' + x.sex : x.adj ? 'adj' : 'noun';
 const near = (t, n) => { const same = pick(W.filter(x => x.g === t.g && kind(x) === kind(t)), n, [t]); return same.concat(pick(W.filter(x => kind(x) === kind(t)), n - same.length, [t, ...same])); };
 function sylHTML(w) { return w.split(' ').map(part => part.split('-').map(s => `<span class="syl">${s}</span>`).join('<span class="dash">-</span>')).join(' '); }
 async function sweep(el) {   // light up the syllables left to right while the word is spoken
-  if (!el) return; const s = el.querySelectorAll('.syl'), my = token;
-  for (const x of s) { if (my !== token) return; s.forEach(y => y.classList.remove('hi')); x.classList.add('hi'); await new Promise(r => setTimeout(r, 380)); }
+  if (!el) return;
+  await null;   // let the say() that is called right after this start first, so we follow ITS voice
+  const s = el.querySelectorAll('.syl'), my = token, clear = () => s.forEach(y => y.classList.remove('hi'));
+  for (const x of s) { if (my !== token) return clear(); clear(); x.classList.add('hi'); await new Promise(r => setTimeout(r, 380)); }
+  if (my !== token) return clear();
   s.forEach(y => y.classList.add('hi')); setTimeout(() => s.forEach(y => y.classList.remove('hi')), 900);
 }
 function celebrate(n = 9) {   // snowflakes and stars flutter up the screen
-  const bits = ['❄️', '⭐', '❄️', '✨', '🎄', '❄️', '⭐'];
+  const bits = document.body.classList.contains('bath') ? ['💧', '⭐', '🧼', '✨', '🛁', '💧', '⭐'] : ['❄️', '⭐', '❄️', '✨', '🎄', '❄️', '⭐'];
   for (let i = 0; i < n; i++) {
     const f = document.createElement('div'); f.className = 'flutter';
     f.innerHTML = `<span>${bits[Math.floor(Math.random() * bits.length)]}</span>`;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Алёша · Слова</title>
-<link rel="stylesheet" href="game.css?v=7">
+<link rel="stylesheet" href="game.css?v=8">
 <style>
 .top { display:flex; align-items:center; gap:16px; padding:12px 20px; min-height:76px; }
 .top .stars { margin-left:auto; font-size:42px; color:var(--gold); font-weight:700; background:#fff; border-radius:18px; padding:6px 18px; box-shadow:0 3px 0 #0002; }
@@ -45,6 +45,12 @@
 @keyframes flip { 0%{transform:rotateY(90deg) scale(.6)} 60%{transform:rotateY(0) scale(1.08)} 100%{transform:none} }
 @keyframes pop { 0%{transform:scale(.2)} 80%{transform:scale(1.2)} }
 .prize { width:min(900px, 92vw); aspect-ratio:16/9; border:0; border-radius:20px; background:#000; }
+.prizebox { position:relative; width:min(900px, 92vw); aspect-ratio:16/9; border-radius:20px; overflow:hidden; background:#000; }
+.prizebox iframe, .prizebox > div:first-child { position:absolute; inset:0; width:100%; height:100%; border:0; }
+/* a see-through cover over the video: no YouTube buttons, links or 'play again' — a tap just pauses / plays */
+.shield { position:absolute; inset:0; z-index:2; cursor:pointer; }
+.shield.paused { background:#0006 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23fff' opacity='.9'/%3E%3Cpath d='M40 30 L72 50 L40 70Z' fill='%23C0392B'/%3E%3C/svg%3E") center/110px no-repeat; }
+.prizeend { position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; font-size:64px; background:#FFF8EC; }
 .flystar { position:fixed; top:16px; right:40px; font-size:56px; animation:fly 1s forwards; pointer-events:none; z-index:8; }
 @keyframes fly { 0%{transform:translateY(220px) scale(1.6); opacity:0} 40%{opacity:1} 100%{transform:none; opacity:0} }
 
@@ -96,10 +102,10 @@ body.playing .snow { opacity:0; }
 <main id="stage"></main>
 <button class="mama" onclick="location.href='parent.html'">для мамы</button>
 
-<script src="words-data.js?v=7"></script>
-<script src="game.js?v=7"></script>
-<script src="progress.js?v=7"></script>
-<script src="videos.js?v=7"></script>
+<script src="words-data.js?v=8"></script>
+<script src="game.js?v=8"></script>
+<script src="progress.js?v=8"></script>
+<script src="videos.js?v=8"></script>
 <script>
 const data = loadAll(); applyVoice(data);
 const CH = CHAPTERS.find(c => c.id === data.settings.chapter) || CHAPTERS[0];   // current chapter sets the look
@@ -211,10 +217,29 @@ function song() {
   const v = left[0]; data.prizes.push(v.id); saveAll(data);
   const embed = location.protocol.startsWith('http');
   $('#stage').innerHTML = `<div class="center" style="margin-top:1vh"><div class="msg" style="font-size:28px">${v.title}</div>` +
-    (embed ? `<iframe class="prize" src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0" allow="autoplay; fullscreen" allowfullscreen></iframe>`
+    (embed ? `<div class="prizebox"><div id="ytp"></div><div class="shield" id="shield"></div></div>`
            : `<a class="play" href="https://www.youtube.com/watch?v=${v.id}" target="_blank">Смотреть ▶</a><div class="small">Start the app with «Start Alyosha.bat» to watch inside the game.</div>`) +
     `<button class="next on" id="done">Готово ✓</button></div>`;
-  $('#done').onclick = home;
+  $('#done').onclick = () => { if (window.ytPlayer && ytPlayer.destroy) ytPlayer.destroy(); window.ytPlayer = null; home(); };
+  if (embed) playPrize(v.id);
+}
+// YouTube player without its own controls; our cover takes the taps. When the song ends it is covered up,
+// so there is no 'play again' and no suggested videos.
+function playPrize(id) {
+  const make = () => {
+    window.ytPlayer = new YT.Player('ytp', { videoId: id, host: 'https://www.youtube-nocookie.com',
+      playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3, playsinline: 1, origin: location.origin },
+      events: { onStateChange: e => {
+        const sh = $('#shield'); if (!sh) return;
+        sh.classList.toggle('paused', e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.CUED);
+        if (e.data === YT.PlayerState.ENDED) sh.parentNode.insertAdjacentHTML('beforeend', '<div class="prizeend">🎉 Конец!</div>');
+      } } });
+    $('#shield').onclick = () => { const st = ytPlayer.getPlayerState && ytPlayer.getPlayerState();
+      if (st === YT.PlayerState.PLAYING) ytPlayer.pauseVideo(); else if (st !== YT.PlayerState.ENDED) ytPlayer.playVideo(); };
+  };
+  if (window.YT && YT.Player) return make();
+  window.onYouTubeIframeAPIReady = make;
+  if (!document.getElementById('ytapi')) { const sc = document.createElement('script'); sc.id = 'ytapi'; sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc); }
 }
 
 // ---------- decorations ----------
