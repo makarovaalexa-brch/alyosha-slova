@@ -8,9 +8,9 @@
 // - At most maxLearning words on stages 1–5 at once; a new word starts when one is learned.
 // - Learned cards are never taken away. They come back for review after 1, 3, 7, 14, 30 days, then
 //   every 30; a miss sends the word back to «читаю сам» practice behind the scenes (card stays).
-// - Chapters (themes): new words only from the current chapter (and unfinished earlier ones).
+// - Chapters (themes): new words and learning slots only from the current chapter.
 //   Learned words from ALL chapters keep their reviews, plus up to oldPerSession extra
-//   questions on old-chapter words each session, so earlier themes are never dropped.
+//   questions on earlier-chapter words each session (learned or half-learned), so earlier themes are never dropped.
 
 const KEY = 'alyosha.words.v3';   // v2 = Mum's testing, wiped 30 Nov 2026
 const REVIEW = [1, 3, 7, 14, 30];
@@ -68,19 +68,19 @@ function record(d, w, step, own) {
 // state: { asked: Map id->count, last: id, fresh: n }
 function nextWord(d, state) {
   const s = d.settings, t = today(), order = byOrder(), P = w => wp(d, w.id);
-  const learning = order.filter(w => P(w).stage >= 1 && P(w).stage <= 5);
-  // new words come from the current chapter, or earlier chapters not finished yet — never later ones
-  const upTo = CHAPTERS.findIndex(c => c.id === s.chapter);
-  const open = w => CHAPTERS.indexOf(chapterOf(w)) <= (upTo < 0 ? 0 : upTo);
+  const upTo = Math.max(0, CHAPTERS.findIndex(c => c.id === s.chapter));
+  const cur = CHAPTERS[upTo], inCur = w => chapterOf(w) === cur;
+  // only the current chapter's words take learning slots and bring new words,
+  // so switching chapter starts the new theme straight away
+  const learning = order.filter(w => inCur(w) && P(w).stage >= 1 && P(w).stage <= 5);
   if (learning.length < s.maxLearning && state.fresh < s.newPerSession) {     // room for a new word
-    const w = order.find(w => P(w).stage === 0 && open(w));
+    const w = order.find(w => P(w).stage === 0 && inCur(w));
     if (w) { state.fresh++; P(w).stage = 1; return w; }
   }
   const due = order.filter(w => P(w).stage === 6 && P(w).due && P(w).due <= t && !state.asked.get(w.id) && w.id !== state.last);
   if (due.length && Math.random() < 0.35) return due[0];
-  // keep old chapters alive: a couple of learned words from earlier chapters each session, even if not due
-  const cur = CHAPTERS[upTo < 0 ? 0 : upTo];
-  const old = order.filter(w => P(w).learned && P(w).stage === 6 && chapterOf(w) !== cur && !state.asked.get(w.id) && w.id !== state.last);
+  // keep earlier chapters alive: a couple of their words each session (learned ones, or ones left half-learned)
+  const old = order.filter(w => !inCur(w) && CHAPTERS.indexOf(chapterOf(w)) < upTo && P(w).stage >= 2 && !state.asked.get(w.id) && w.id !== state.last);
   if (old.length && (state.old || 0) < s.oldPerSession && Math.random() < 0.25) { state.old = (state.old || 0) + 1; return pick(old, 1)[0]; }
   const pool = learning.filter(w => w.id !== state.last);
   if (!pool.length) return due[0] || learning[0] || null;
