@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Алёша · Слова</title>
-<link rel="stylesheet" href="game.css?v=8">
+<link rel="stylesheet" href="game.css?v=9">
 <style>
 .top { display:flex; align-items:center; gap:16px; padding:12px 20px; min-height:76px; }
 .top .stars { margin-left:auto; font-size:42px; color:var(--gold); font-weight:700; background:#fff; border-radius:18px; padding:6px 18px; box-shadow:0 3px 0 #0002; }
@@ -49,6 +49,8 @@
 .prizebox iframe, .prizebox > div:first-child { position:absolute; inset:0; width:100%; height:100%; border:0; }
 /* a see-through cover over the video: no YouTube buttons, links or 'play again' — a tap just pauses / plays */
 .shield { position:absolute; inset:0; z-index:2; cursor:pointer; }
+/* while an ad runs before the song the cover is off, so «Пропустить» can be clicked */
+.shield.off { pointer-events:none; }
 .shield.paused { background:#0006 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23fff' opacity='.9'/%3E%3Cpath d='M40 30 L72 50 L40 70Z' fill='%23C0392B'/%3E%3C/svg%3E") center/110px no-repeat; }
 .prizeend { position:absolute; inset:0; z-index:3; display:flex; align-items:center; justify-content:center; font-size:64px; background:#FFF8EC; }
 .flystar { position:fixed; top:16px; right:40px; font-size:56px; animation:fly 1s forwards; pointer-events:none; z-index:8; }
@@ -102,10 +104,10 @@ body.playing .snow { opacity:0; }
 <main id="stage"></main>
 <button class="mama" onclick="location.href='parent.html'">для мамы</button>
 
-<script src="words-data.js?v=8"></script>
-<script src="game.js?v=8"></script>
-<script src="progress.js?v=8"></script>
-<script src="videos.js?v=8"></script>
+<script src="words-data.js?v=9"></script>
+<script src="game.js?v=9"></script>
+<script src="progress.js?v=9"></script>
+<script src="videos.js?v=9"></script>
 <script>
 const data = loadAll(); applyVoice(data);
 const CH = CHAPTERS.find(c => c.id === data.settings.chapter) || CHAPTERS[0];   // current chapter sets the look
@@ -217,7 +219,7 @@ function song() {
   const v = left[0]; data.prizes.push(v.id); saveAll(data);
   const embed = location.protocol.startsWith('http');
   $('#stage').innerHTML = `<div class="center" style="margin-top:1vh"><div class="msg" style="font-size:28px">${v.title}</div>` +
-    (embed ? `<div class="prizebox"><div id="ytp"></div><div class="shield" id="shield"></div></div>`
+    (embed ? `<div class="prizebox"><div id="ytp"></div><div class="shield off" id="shield"></div></div>`
            : `<a class="play" href="https://www.youtube.com/watch?v=${v.id}" target="_blank">Смотреть ▶</a><div class="small">Start the app with «Start Alyosha.bat» to watch inside the game.</div>`) +
     `<button class="next on" id="done">Готово ✓</button></div>`;
   $('#done').onclick = () => { if (window.ytPlayer && ytPlayer.destroy) ytPlayer.destroy(); window.ytPlayer = null; home(); };
@@ -231,7 +233,8 @@ function playPrize(id) {
       playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3, playsinline: 1, origin: location.origin },
       events: { onStateChange: e => {
         const sh = $('#shield'); if (!sh) return;
-        sh.classList.toggle('paused', e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.CUED);
+        if (e.data === YT.PlayerState.PLAYING) sh.classList.remove('off');   // the song itself has started: cover on
+        sh.classList.toggle('paused', !sh.classList.contains('off') && (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.CUED));
         if (e.data === YT.PlayerState.ENDED) sh.parentNode.insertAdjacentHTML('beforeend', '<div class="prizeend">🎉 Конец!</div>');
       } } });
     $('#shield').onclick = () => { const st = ytPlayer.getPlayerState && ytPlayer.getPlayerState();
