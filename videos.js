@@ -24,6 +24,7 @@ const DEFAULT_VIDEOS = {
     { id:'1K6ict5nQ-k', title:'Фиксипелки — Пылесос' },
     { id:'dJnZD0uj7S4', title:'Бурёнка Даша — Чистим зубы' },
     { id:'PTMpcok9rjE', title:'Мойдодыр (1954) — ария Мойдодыра' },
+    { id:'qWRFX53qk6c', title:'Федорино горе (1974) — песня посуды и Федоры' },
     { id:'6uPvscbckuQ', title:'Маша и Медведь — О чистоте' },
     { id:'0nQXGuRn9FM', title:'Кукутики — Умывайся' },
     { id:'s5ghOV42BRA', title:'Бурёнка Даша — Борька-чистюля' },
