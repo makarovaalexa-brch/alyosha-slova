@@ -16,14 +16,14 @@ const KEY = 'alyosha.words.v3';   // v2 = Mum's testing, wiped 30 Nov 2026
 const REVIEW = [1, 3, 7, 14, 30];
 const STAGE_STEP = { 1:'meet', 2:'find', 3:'word', 4:'read', 5:'build' };
 const STAGE_NAME = { 0:'не начато', 1:'знакомство', 2:'найди картинку', 3:'найди слово', 4:'читаю сам', 5:'собери слово', 6:'выучено ⭐' };
-const DEFAULT_SETTINGS = { inARow: 3, maxLearning: 4, sessionLength: 15, maxWrong: 7, newPerSession: 3, chapter: CHAPTERS[0].id, oldPerSession: 2, voiceRate: 0.95 };
+const DEFAULT_SETTINGS = { inARow: 3, maxLearning: 4, sessionLength: 15, maxWrong: 7, newPerSession: 3, chapter: CHAPTERS[0].id, oldPerSession: 2, voiceRate: 0.95, voiceName: '' };
 
 function today() { return (window.FAKE_DAY || new Date()).toLocaleDateString('en-CA'); }   // YYYY-MM-DD local
 const addDays = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
 
 function blank() { return { words: {}, stars: 0, sessions: [], videos: null, prizes: [], settings: { ...DEFAULT_SETTINGS } }; }
 function loadAll() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { d.settings = { ...DEFAULT_SETTINGS, ...d.settings }; return d; } } catch {} return blank(); }
-function applyVoice(d) { window.VOICE_RATE = d.settings.voiceRate; }
+function applyVoice(d) { window.VOICE_RATE = d.settings.voiceRate; window.VOICE_NAME = d.settings.voiceName; }
 function saveAll(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
 function wp(d, id) { return d.words[id] || (d.words[id] = { stage: 0, run: 0, wrong: 0, learned: false, review: 0, due: null, seen: null, learnedOn: null }); }
 const byOrder = () => [...W].sort((a, b) => GROUP_ORDER.indexOf(a.g) - GROUP_ORDER.indexOf(b.g));

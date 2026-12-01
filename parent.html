@@ -38,6 +38,7 @@ table { border-collapse:collapse; background:#fff; border-radius:12px; } td, th 
   <table>
     <tr><td>Current chapter (new words come from here)</td><td><select id="s_chapter"></select></td></tr>
     <tr><td>Old-chapter words mixed in per session</td><td><input type="number" min="0" max="6" id="s_oldPerSession"></td></tr>
+    <tr><td>Voice (the Russian voices this browser has; each browser and device has its own)</td><td><select id="s_voiceName"></select> <button class="btn" type="button" onclick="d.settings.voiceName=$('#s_voiceName').value; applyVoice(d); say('Ёлка. Колокольчик. Испекла.')">▶ проверить</button></td></tr>
     <tr><td>Voice speed (1 = normal; 0.8 slower, 1.1 faster)</td><td><input type="number" min="0.5" max="1.5" step="0.05" id="s_voiceRate"> <button class="btn" type="button" onclick="d.settings.voiceRate=+$('#s_voiceRate').value; applyVoice(d); say('Ёлка. Колокольчик. Испекла.')">▶ проверить</button></td></tr>
     <tr><td>Right in a row to move up</td><td><input type="number" min="1" max="6" id="s_inARow"></td></tr>
     <tr><td>Words being learnt at once</td><td><input type="number" min="1" max="10" id="s_maxLearning"></td></tr>
@@ -87,12 +88,18 @@ function draw() {
     saveAll(d); draw();
   });
   SET.forEach(k => $('#s_' + k).value = d.settings[k]);
+  fillVoices();
   $('#s_chapter').innerHTML = CHAPTERS.map(c => `<option value="${c.id}" ${c.id === d.settings.chapter ? 'selected' : ''}>${c.icon} ${c.title}</option>`).join('');
   $('#sess').innerHTML = '<tr><th>День</th><th>Сам, с 1-го раза</th><th>Ошибки</th><th>Новые карточки</th></tr>' +
     d.sessions.slice(-12).reverse().map(s => `<tr><td>${s.day}</td><td>${s.own}</td><td>${s.wrong}</td><td>${s.learned}</td></tr>`).join('');
   $('#vids').value = videoList(d).map(v => `https://www.youtube.com/watch?v=${v.id} ${v.title}`).join('\n');
 }
-$('#saveS').onclick = () => { SET.forEach(k => d.settings[k] = Math.max(0, +$('#s_' + k).value || DEFAULT_SETTINGS[k])); d.settings.chapter = $('#s_chapter').value; saveAll(d); draw(); alert('Сохранено'); };
+function fillVoices() {
+  const vs = ruVoices(), best = ruVoice();
+  $('#s_voiceName').innerHTML = vs.length ? vs.map(v => `<option value="${v.name}" ${v === best ? 'selected' : ''}>${v.name}</option>`).join('') : '<option value="">(no Russian voice in this browser)</option>';
+}
+speechSynthesis.onvoiceschanged = fillVoices;   // voices load a moment after the page
+$('#saveS').onclick = () => { SET.forEach(k => d.settings[k] = Math.max(0, +$('#s_' + k).value || DEFAULT_SETTINGS[k])); d.settings.voiceName = $('#s_voiceName').value; d.settings.chapter = $('#s_chapter').value; saveAll(d); draw(); alert('Сохранено'); };
 $('#saveV').onclick = () => {
   const list = $('#vids').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [u, ...t] = l.split(' '); return { id: videoId(u), title: t.join(' ') || 'Песенка' }; }).filter(v => v.id);
   d.videos = list; saveAll(d); draw(); alert('Сохранено: ' + list.length);

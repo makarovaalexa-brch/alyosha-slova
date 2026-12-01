@@ -7,12 +7,19 @@ function hush() { token++; busy = false; speechSynthesis.cancel(); if (finish) {
 function speak(text, my) { return new Promise(res => { finish = res;
   if (my !== token) return res();
   const u = new SpeechSynthesisUtterance(text); u.lang = 'ru-RU'; u.rate = (window.VOICE_RATE || 0.95);
-  const v = speechSynthesis.getVoices().find(v => v.lang.startsWith('ru')); if (v) u.voice = v;
+  const v = ruVoice(); if (v) u.voice = v;
   u.onend = u.onerror = () => { finish = null; res(); }; speechSynthesis.speak(u); }); }
 async function say(...texts) { hush(); const my = token; busy = true;
   for (const t of texts) { await speak(t, my); if (my !== token) return false; } busy = false; return true; }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hush(); });
 speechSynthesis.getVoices();
+// Russian voices on this device. The one chosen on the parent page wins (window.VOICE_NAME);
+// otherwise the natural-sounding online voices (Edge: «Natural»/«Online») come first.
+const ruVoices = () => speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('ru'));
+function ruVoice() {
+  const vs = ruVoices();
+  return vs.find(v => v.name === window.VOICE_NAME) || vs.find(v => /natural/i.test(v.name)) || vs.find(v => /online/i.test(v.name)) || vs[0];
+}
 
 // ----- helpers -----
 const $ = s => document.querySelector(s);
