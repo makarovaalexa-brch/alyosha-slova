@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Для мамы</title>
-<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="game.css?v=3">
 <style>
 body { font-size:17px; }
 .wrap { max-width:1100px; margin:0 auto; padding:10px 24px 60px; }
@@ -62,10 +62,10 @@ table { border-collapse:collapse; background:#fff; border-radius:12px; } td, th 
   <h2>Сброс</h2>
   <button class="btn red" id="reset">Начать всё сначала</button>
 </div>
-<script src="words-data.js"></script>
-<script src="game.js"></script>
-<script src="progress.js"></script>
-<script src="videos.js"></script>
+<script src="words-data.js?v=3"></script>
+<script src="game.js?v=3"></script>
+<script src="progress.js?v=3"></script>
+<script src="videos.js?v=3"></script>
 <script>
 const d = loadAll(); applyVoice(d);
 const GN = { tree:'Ёлка', frost:'Дед Мороз', baking:'Выпечка', verbs:'Глаголы', food:'Еда', home:'Дом', extra:'Ещё', bath:'Ванная', body:'Тело', bverbs:'Глаголы (купание)', toilet:'Туалет', opp:'Какой?' };
@@ -99,6 +99,7 @@ function fillVoices() {
   $('#s_voiceName').innerHTML = vs.length ? vs.map(v => `<option value="${v.name}" ${v === best ? 'selected' : ''}>${v.name}</option>`).join('') : '<option value="">(no Russian voice in this browser)</option>';
 }
 speechSynthesis.onvoiceschanged = fillVoices;   // voices load a moment after the page
+setTimeout(fillVoices, 700); setTimeout(fillVoices, 2500);
 $('#saveS').onclick = () => { SET.forEach(k => d.settings[k] = Math.max(0, +$('#s_' + k).value || DEFAULT_SETTINGS[k])); d.settings.voiceName = $('#s_voiceName').value; d.settings.chapter = $('#s_chapter').value; saveAll(d); draw(); alert('Сохранено'); };
 $('#saveV').onclick = () => {
   const list = $('#vids').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [u, ...t] = l.split(' '); return { id: videoId(u), title: t.join(' ') || 'Песенка' }; }).filter(v => v.id);
