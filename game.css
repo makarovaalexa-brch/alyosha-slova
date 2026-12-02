@@ -63,3 +63,6 @@ button:focus:not(:focus-visible) { outline:none; }
 /* taps never turn into drags: a wobbly tap on a picture still counts */
 img { -webkit-user-drag:none; user-select:none; pointer-events:none; }
 button, .tile, .word { touch-action:manipulation; }
+/* «Собери слово»: the check button, shown only once the built word has been read out */
+.check { width:96px; height:96px; border-radius:50%; background:var(--ok); color:#fff; font-size:50px; font-weight:700; box-shadow:0 5px 0 #0003; visibility:hidden; }
+.check.on { visibility:visible; animation:pulse 1.2s infinite; }

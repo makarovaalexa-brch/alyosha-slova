@@ -126,21 +126,27 @@ function ask(step, t, st) {
       const tiles = shuffle([...syl, pick(herrings, 1)[0]]).map((s, i) => ({ s, i }));
       const slots = syl.map(() => null);
       st.innerHTML = `<button class="pic" style="width:min(260px,30vh);height:min(260px,30vh)"><img src="${img(t)}"></button>
-        <div class="row" id="slots"></div><div class="row" id="pool"></div>`;
+        <div class="row" id="slots"></div><button class="check" id="go">✔</button><div class="row" id="pool"></div>`;
       const pic = st.querySelector('.pic'); pic.onclick = () => say(plain(t.w));
       // Tap only, no dragging: tap a syllable below -> it hops into the first empty box and is read out;
       // tap a syllable in a box -> it hops back down and is read out.
+      // When all boxes are full the app reads out what he built; only THEN the ✔ button appears (no rushing through),
+      // and only ✔ checks it: he can still fix it first. Colours only after ✔.
       let solved = false;
+      const go = st.querySelector('#go');
+      const full = () => !slots.includes(null);
       const place = ti => {
         if (solved) return;
         const k = slots.indexOf(null); if (k < 0) return;
         slots[k] = ti; draw();
-        if (slots.includes(null)) say(tiles[ti].s); else check();   // the last one: check() reads the whole word
+        if (!full()) return say(tiles[ti].s);
+        say(slots.map(x => tiles[x].s).join('')).then(ok => { if (ok && full() && !solved) go.classList.add('on'); });
       };
       const back = k => { if (solved) return; const ti = slots[k]; slots[k] = null; draw(); say(tiles[ti].s); };
       const bad = k => slots[k] != null && tiles[slots[k]].s !== syl[k];
       const clearNow = () => { slots.forEach((ti, k) => { if (bad(k)) slots[k] = null; }); draw(); };   // wrong ones go back, right ones stay
       function draw() {
+        go.classList.remove('on');
         $('#slots').innerHTML = slots.map((ti, k) => ti == null
           ? `<div class="slot" data-k="${k}"></div>`
           : `<div class="slot full" data-k="${k}"><span class="tile" data-t="${ti}">${tiles[ti].s}</span></div>`).join('<span class="dash big">-</span>');
@@ -150,18 +156,18 @@ function ask(step, t, st) {
         st.querySelectorAll('.slot.full').forEach(el => el.onclick = e => {   // the whole box is a big tap target
           if (e.target === el) back(+el.dataset.k); });
       }
-      async function check() {
-        if (slots.includes(null)) return;
+      go.onclick = () => {
+        if (solved || !full()) return;
+        go.classList.remove('on');
         if (slots.every((ti, k) => tiles[ti].s === syl[k])) {
           solved = true; st.querySelectorAll('.slot').forEach(s => s.classList.add('ok'));
           done(); celebrate(); say('Да!', plain(t.w));
-        } else {   // read out what he built, say it's wrong, then only the wrong syllables go back
+        } else {   // red = wrong, green = right; then only the wrong syllables go back
           miss();
-          const built = slots.map(ti => tiles[ti].s).join('');
-          st.querySelectorAll('.slot').forEach(s => s.classList.add(bad(+s.dataset.k) ? 'no' : 'ok'));   // red = wrong, green = right
-          say(built, 'Нет, неправильно.').then(ok => { if (ok) clearNow(); });
+          st.querySelectorAll('.slot').forEach(s => s.classList.add(bad(+s.dataset.k) ? 'no' : 'ok'));
+          say('Нет, неправильно.').then(ok => { if (ok) clearNow(); });
         }
-      }
+      };
       draw(); st.appendChild(more); setTimeout(() => pic.click(), 400); return;
     }
   });
