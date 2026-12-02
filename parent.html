@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Для мамы</title>
-<link rel="stylesheet" href="game.css?v=9">
+<link rel="stylesheet" href="game.css?v=10">
 <style>
 body { font-size:17px; }
 .wrap { max-width:1000px; margin:0 auto; padding:10px 24px 60px; }
@@ -61,7 +61,7 @@ details details > summary { font-size:18px; color:#4A4438; }
 
   <details id="d_words"><summary>Слова</summary>
     <div class="note">Each word climbs: знакомство → найди картинку → найди слово → читаю сам → собери слово → выучено ⭐.
-    Up a stage after <b id="nrow"></b> right first time in a row; down after 2 misses in a row. Learned words come back for review after 1, 3, 7, 14, 30 days. You can set a stage by hand.</div>
+    A stage is passed if he gets it right first time on his first go; after a mistake he needs <b id="nrow"></b> right in a row; building the word once is enough. Down a stage after 2 misses in a row. Up to <b id="nmax"></b> words are in the mix at once; a new one comes in as soon as one is learned. Learned words come back for review after 1, 3, 7, 14, 30 days. You can set a stage by hand.</div>
     <div id="groups"></div>
   </details>
 
@@ -72,10 +72,9 @@ details details > summary { font-size:18px; color:#4A4438; }
       <tr><td>Earlier-chapter words mixed in per session</td><td><input type="number" min="0" max="6" id="s_oldPerSession"></td></tr>
       <tr><td>Voice (each browser and device has its own)</td><td><select id="s_voiceName"></select> <button class="btn" type="button" onclick="d.settings.voiceName=$('#s_voiceName').value; applyVoice(d); say('Ёлка. Колокольчик. Испекла.')">▶ проверить</button></td></tr>
       <tr><td>Voice speed (1 = normal; 0.8 slower, 1.1 faster)</td><td><input type="number" min="0.5" max="1.5" step="0.05" id="s_voiceRate"> <button class="btn" type="button" onclick="d.settings.voiceRate=+$('#s_voiceRate').value; applyVoice(d); say('Ёлка. Колокольчик. Испекла.')">▶ проверить</button></td></tr>
-      <tr><td>Right in a row to move up</td><td><input type="number" min="1" max="6" id="s_inARow"></td></tr>
-      <tr><td>Words being learnt at once</td><td><input type="number" min="1" max="10" id="s_maxLearning"></td></tr>
+      <tr><td>Right in a row needed after a mistake</td><td><input type="number" min="1" max="6" id="s_inARow"></td></tr>
+      <tr><td>Words in the mix at once</td><td><input type="number" min="1" max="10" id="s_maxLearning"></td></tr>
       <tr><td>Questions per session</td><td><input type="number" min="4" max="30" id="s_sessionLength"></td></tr>
-      <tr><td>New words per session (max)</td><td><input type="number" min="0" max="6" id="s_newPerSession"></td></tr>
       <tr><td>Song only if wrong answers ≤</td><td><input type="number" min="0" max="30" id="s_maxWrong"></td></tr>
     </table>
     <p><button class="btn" id="saveS">Сохранить настройки</button></p>
@@ -97,10 +96,10 @@ details details > summary { font-size:18px; color:#4A4438; }
     <p><button class="btn red" id="reset">Начать всё сначала</button> &nbsp; <span class="note">wipes all progress and stars in this browser</span></p>
   </details>
 </div>
-<script src="words-data.js?v=9"></script>
-<script src="game.js?v=9"></script>
-<script src="progress.js?v=9"></script>
-<script src="videos.js?v=9"></script>
+<script src="words-data.js?v=10"></script>
+<script src="game.js?v=10"></script>
+<script src="progress.js?v=10"></script>
+<script src="videos.js?v=10"></script>
 <script>
 // ---- PIN: keeps little hands out (not real security) ----
 const PIN = '1307';
@@ -113,7 +112,7 @@ else $('#pinIn').oninput = e => {
 
 const d = loadAll(); applyVoice(d);
 const GN = { tree:'Ёлка', frost:'Дед Мороз', baking:'Выпечка', verbs:'Глаголы', food:'Еда', home:'Дом', extra:'Ещё', bath:'Ванная', body:'Тело', bverbs:'Глаголы', toilet:'Туалет', opp:'Какой?' };
-const SET = ['inARow', 'maxLearning', 'sessionLength', 'newPerSession', 'maxWrong', 'oldPerSession', 'voiceRate'];
+const SET = ['inARow', 'maxLearning', 'sessionLength', 'maxWrong', 'oldPerSession', 'voiceRate'];
 const openCh = new Set([d.settings.chapter]);          // which chapters are unfolded in «Слова»
 const words = c => W.filter(w => c.groups.includes(w.g));
 
@@ -129,7 +128,7 @@ function draw() {
   const ps = words(cur).map(w => wp(d, w.id));
   $('#sum').innerHTML = `<div><b>${ps.filter(p => p.learned).length}</b>выучено</div><div><b>${ps.filter(p => p.stage >= 1 && p.stage <= 5).length}</b>учит</div>` +
     `<div><b>${ps.filter(p => p.stage === 0).length}</b>впереди</div><div><b>${d.stars}</b>звёзд всего</div>`;
-  $('#nrow').textContent = d.settings.inARow;
+  $('#nrow').textContent = d.settings.inARow; $('#nmax').textContent = d.settings.maxLearning;
   // words: one fold per chapter, a plain list per group (pictures are in his «Мои слова»)
   $('#groups').innerHTML = CHAPTERS.map(c => {
     const ws = words(c), got = ws.filter(w => wp(d, w.id).learned).length;

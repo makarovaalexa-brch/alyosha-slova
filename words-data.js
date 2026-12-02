@@ -107,8 +107,8 @@ const W = [
 // in the order new words are introduced. To add a theme: add its words above with new group
 // names, then add a chapter here.
 const CHAPTERS = [
-  { id:'xmas', title:'Рождество', icon:'🎄', hero:'heroes/xmas.jpg', groups:['tree', 'frost', 'baking', 'verbs', 'food', 'home', 'extra'] },
-  { id:'bath', title:'Купание', icon:'🛁', hero:'heroes/bath.jpg', groups:['bath', 'body', 'bverbs', 'toilet', 'opp'] },
+  { id:'xmas', title:'Рождество', icon:'🎄', hero:'heroes/xmas.jpg', groups:['home', 'baking', 'verbs', 'food', 'extra', 'tree', 'frost'] },   // everyday words first, Christmas-only last
+  { id:'bath', title:'Купание', icon:'🛁', hero:'heroes/bath.jpg', groups:['body', 'bath', 'toilet', 'bverbs', 'opp'] },
 ];
 const GROUP_ORDER = CHAPTERS.flatMap(c => c.groups);
 const chapterOf = w => CHAPTERS.find(c => c.groups.includes(w.g));

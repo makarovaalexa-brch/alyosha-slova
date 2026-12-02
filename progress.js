@@ -3,9 +3,11 @@
 // Each word climbs stages:
 //   0 not met · 1 знакомство (shown once) · 2 найди картинку · 3 найди слово · 4 читаю сам
 //   5 собери слово (skipped for 1-syllable words) · 6 learned = a collected card ⭐
-// - Up one stage: inARow right-first-time answers in a row at that stage (default 3). No daily limit.
+// - Up one stage (Mum's rule, 2 Dec 2026): right first time on the first go at a stage = passed.
+//   After a mistake at that stage he needs inARow (default 2) right in a row. «Собери слово»: once is enough.
 // - Down one stage: 2 wrong first tries in a row at that stage (never below stage 2).
-// - At most maxLearning words on stages 1–5 at once; a new word starts when one is learned.
+// - At most maxLearning words (default 6) on stages 1–5 at once; a new word comes in as soon as one is learned.
+//   No other limit on new words per session.
 // - Learned cards are never taken away. They come back for review after 1, 3, 7, 14, 30 days, then
 //   every 30; a miss sends the word back to «читаю сам» practice behind the scenes (card stays).
 // - Chapters (themes): new words and learning slots only from the current chapter.
@@ -16,13 +18,16 @@ const KEY = 'alyosha.words.v3';   // v2 = Mum's testing, wiped 30 Nov 2026
 const REVIEW = [1, 3, 7, 14, 30];
 const STAGE_STEP = { 1:'meet', 2:'find', 3:'word', 4:'read', 5:'build' };
 const STAGE_NAME = { 0:'не начато', 1:'знакомство', 2:'найди картинку', 3:'найди слово', 4:'читаю сам', 5:'собери слово', 6:'выучено ⭐' };
-const DEFAULT_SETTINGS = { inARow: 3, maxLearning: 4, sessionLength: 15, maxWrong: 7, newPerSession: 3, chapter: CHAPTERS[0].id, oldPerSession: 2, voiceRate: 0.95, voiceName: '' };
+const DEFAULT_SETTINGS = { rules: 2, inARow: 2, maxLearning: 6, sessionLength: 20, maxWrong: 7, newPerSession: 99, chapter: CHAPTERS[0].id, oldPerSession: 2, voiceRate: 0.95, voiceName: '' };
 
 function today() { return (window.FAKE_DAY || new Date()).toLocaleDateString('en-CA'); }   // YYYY-MM-DD local
 const addDays = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
 
 function blank() { return { words: {}, stars: 0, sessions: [], videos: null, prizes: [], settings: { ...DEFAULT_SETTINGS } }; }
-function loadAll() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { d.settings = { ...DEFAULT_SETTINGS, ...d.settings }; return d; } } catch {} return blank(); }
+function loadAll() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) {
+  // settings saved before the 2 Dec rule change get the new pace numbers
+  if (!d.settings || d.settings.rules !== 2) d.settings = { ...(d.settings || {}), rules: 2, inARow: 2, maxLearning: 6, sessionLength: 20, newPerSession: 99 };
+  d.settings = { ...DEFAULT_SETTINGS, ...d.settings }; return d; } } catch {} return blank(); }
 function applyVoice(d) { window.VOICE_RATE = d.settings.voiceRate; window.VOICE_NAME = d.settings.voiceName; }
 function saveAll(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
 function wp(d, id) { return d.words[id] || (d.words[id] = { stage: 0, run: 0, wrong: 0, learned: false, review: 0, due: null, seen: null, learnedOn: null }); }
@@ -38,17 +43,19 @@ function stepFor(d, w) {
 
 // Record one answer. Returns what happened: 'up' | 'down' | 'learned' | null
 function record(d, w, step, own) {
-  const p = wp(d, w.id), t = today(), need = d.settings.inARow;
+  const p = wp(d, w.id), t = today();
+  // first go at a stage right = passed; after a mistake there, inARow in a row; building the word: once
+  const need = (p.stage === 5 || !p.missed) ? 1 : d.settings.inARow;
   p.seen = t;
   if (step === 'meet') { p.stage = 2; p.run = 0; p.wrong = 0; return null; }
   if (p.stage === 6) {                                    // review of a learned word
     if (own) { p.review++; p.due = addDays(t, REVIEW[Math.min(p.review, REVIEW.length - 1)]); return null; }
-    p.stage = 4; p.run = 0; p.wrong = 0; p.due = null; return 'down';
+    p.stage = 4; p.run = 0; p.wrong = 0; p.due = null; p.missed = true; return 'down';
   }
   if (own) {
     p.wrong = 0; p.run++;
     if (p.run >= need) {
-      p.run = 0; p.stage++;
+      p.run = 0; p.stage++; p.missed = false;
       if (p.stage === 5 && !canBuild(w)) p.stage = 6;
       if (p.stage === 6) {
         const first = !p.learned;
@@ -59,7 +66,7 @@ function record(d, w, step, own) {
     }
     return null;
   }
-  p.run = 0; p.wrong++;
+  p.run = 0; p.wrong++; p.missed = true;
   if (p.wrong >= 2 && p.stage > 2) { p.stage--; p.wrong = 0; return 'down'; }
   return null;
 }
