@@ -128,32 +128,26 @@ function ask(step, t, st) {
       st.innerHTML = `<button class="pic" style="width:min(260px,30vh);height:min(260px,30vh)"><img src="${img(t)}"></button>
         <div class="row" id="slots"></div><div class="row" id="pool"></div>`;
       const pic = st.querySelector('.pic'); pic.onclick = () => say(plain(t.w));
-      let solved = false, dragId = null;
-      const place = (tileI, slotI) => {
+      // Tap only, no dragging: tap a syllable below -> it hops into the first empty box and is read out;
+      // tap a syllable in a box -> it hops back down and is read out.
+      let solved = false;
+      const place = ti => {
         if (solved) return;
-        const from = slots.indexOf(tileI); if (from >= 0) slots[from] = null;
-        if (slotI == null) slotI = slots.indexOf(null);
-        if (slotI < 0) return;
-        if (slots[slotI] != null && from >= 0) slots[from] = slots[slotI];
-        slots[slotI] = tileI; draw(); check();
+        const k = slots.indexOf(null); if (k < 0) return;
+        slots[k] = ti; draw();
+        if (slots.includes(null)) say(tiles[ti].s); else check();   // the last one: check() reads the whole word
       };
-      const back = k => { if (solved) return; slots[k] = null; draw(); };
+      const back = k => { if (solved) return; const ti = slots[k]; slots[k] = null; draw(); say(tiles[ti].s); };
+      const clearNow = () => { slots.fill(null); draw(); };
       function draw() {
         $('#slots').innerHTML = slots.map((ti, k) => ti == null
           ? `<div class="slot" data-k="${k}"></div>`
-          : `<div class="slot full" data-k="${k}"><span class="tile" draggable="true" data-t="${ti}">${tiles[ti].s}</span></div>`).join('<span class="dash big">-</span>');
-        $('#pool').innerHTML = tiles.filter(x => !slots.includes(x.i)).map(x => `<span class="tile" draggable="true" data-t="${x.i}">${x.s}</span>`).join('');
-        st.querySelectorAll('.tile').forEach(el => {
-          el.onclick = () => { const ti = +el.dataset.t; const k = slots.indexOf(ti); k >= 0 ? back(k) : place(ti); };
-          el.ondragstart = e => { dragId = +el.dataset.t; e.dataTransfer.setData('text', el.dataset.t); };
-        });
-        st.querySelectorAll('.slot').forEach(el => {
-          el.ondragover = e => { e.preventDefault(); el.classList.add('over'); };
-          el.ondragleave = () => el.classList.remove('over');
-          el.ondrop = e => { e.preventDefault(); el.classList.remove('over'); if (dragId != null) place(dragId, +el.dataset.k); dragId = null; };
-        });
-        $('#pool').ondragover = e => e.preventDefault();
-        $('#pool').ondrop = e => { e.preventDefault(); const k = slots.indexOf(dragId); if (k >= 0) back(k); dragId = null; };
+          : `<div class="slot full" data-k="${k}"><span class="tile" data-t="${ti}">${tiles[ti].s}</span></div>`).join('<span class="dash big">-</span>');
+        $('#pool').innerHTML = tiles.filter(x => !slots.includes(x.i)).map(x => `<span class="tile" data-t="${x.i}">${x.s}</span>`).join('');
+        st.querySelectorAll('.tile').forEach(el => el.onclick = () => {
+          const ti = +el.dataset.t, k = slots.indexOf(ti); k >= 0 ? back(k) : place(ti); });
+        st.querySelectorAll('.slot.full').forEach(el => el.onclick = e => {   // the whole box is a big tap target
+          if (e.target === el) back(+el.dataset.k); });
       }
       async function check() {
         if (slots.includes(null)) return;
@@ -164,7 +158,6 @@ function ask(step, t, st) {
           miss();
           const built = slots.map(ti => tiles[ti].s).join('');
           st.querySelectorAll('.slot').forEach(s => s.classList.add('no'));
-          pendingClear = true;
           say(built, 'Нет, неправильно.').then(ok => { if (ok) clearNow(); });
         }
       }
