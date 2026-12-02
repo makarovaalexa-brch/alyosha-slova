@@ -53,3 +53,8 @@ main { display:flex; flex-direction:column; align-items:center; gap:18px; paddin
 @keyframes spin { from { transform:rotate(0) scale(1); } 50% { transform:rotate(180deg) scale(.8); } to { transform:rotate(360deg) scale(1); } }
 .pic.ok, .word.ok, .slot.ok { animation:bounceOk .5s; }
 @keyframes bounceOk { 0%,100% { transform:scale(1); } 45% { transform:scale(1.1) rotate(-2deg); } }
+
+/* no accidental text selection (fast clicks / double clicks were selecting syllables), no focus ring after a click */
+body { -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+input, textarea, select { -webkit-user-select:text; user-select:text; }
+button:focus:not(:focus-visible) { outline:none; }
