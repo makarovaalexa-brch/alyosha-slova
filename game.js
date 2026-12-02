@@ -126,12 +126,12 @@ function ask(step, t, st) {
       const tiles = shuffle([...syl, pick(herrings, 1)[0]]).map((s, i) => ({ s, i }));
       const slots = syl.map(() => null);
       st.innerHTML = `<button class="pic" style="width:min(260px,30vh);height:min(260px,30vh)"><img src="${img(t)}"></button>
-        <div class="row" id="slots"></div><button class="check" id="go">✔</button><div class="row" id="pool"></div>`;
+        <div class="row" id="slots"></div><button class="check" id="go">➜</button><div class="row" id="pool"></div>`;
       const pic = st.querySelector('.pic'); pic.onclick = () => say(plain(t.w));
       // Tap only, no dragging: tap a syllable below -> it hops into the first empty box and is read out;
       // tap a syllable in a box -> it hops back down and is read out.
-      // When all boxes are full the app reads out what he built; only THEN the ✔ button appears (no rushing through),
-      // and only ✔ checks it: he can still fix it first. Colours only after ✔.
+      // When all boxes are full the app reads out what he built; only THEN the ➜ button appears (no rushing through),
+      // and only ➜ checks it: he can still fix it first. Colours only after ➜.
       let solved = false;
       const go = st.querySelector('#go');
       const full = () => !slots.includes(null);
