@@ -138,7 +138,8 @@ function ask(step, t, st) {
         if (slots.includes(null)) say(tiles[ti].s); else check();   // the last one: check() reads the whole word
       };
       const back = k => { if (solved) return; const ti = slots[k]; slots[k] = null; draw(); say(tiles[ti].s); };
-      const clearNow = () => { slots.fill(null); draw(); };
+      const bad = k => slots[k] != null && tiles[slots[k]].s !== syl[k];
+      const clearNow = () => { slots.forEach((ti, k) => { if (bad(k)) slots[k] = null; }); draw(); };   // wrong ones go back, right ones stay
       function draw() {
         $('#slots').innerHTML = slots.map((ti, k) => ti == null
           ? `<div class="slot" data-k="${k}"></div>`
@@ -154,10 +155,10 @@ function ask(step, t, st) {
         if (slots.every((ti, k) => tiles[ti].s === syl[k])) {
           solved = true; st.querySelectorAll('.slot').forEach(s => s.classList.add('ok'));
           done(); celebrate(); say('Да!', plain(t.w));
-        } else {   // read out what he built, say it's wrong, clear all boxes
+        } else {   // read out what he built, say it's wrong, then only the wrong syllables go back
           miss();
           const built = slots.map(ti => tiles[ti].s).join('');
-          st.querySelectorAll('.slot').forEach(s => s.classList.add('no'));
+          st.querySelectorAll('.slot').forEach(s => s.classList.add(bad(+s.dataset.k) ? 'no' : 'ok'));   // red = wrong, green = right
           say(built, 'Нет, неправильно.').then(ok => { if (ok) clearNow(); });
         }
       }
