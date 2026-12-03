@@ -20,7 +20,7 @@ const W = [
   { id:'otkrytka', w:'от-крыт-ка', g:'frost' },
   { id:'venok', w:'ве-нок', g:'frost' },
   { id:'testo', w:'тес-то', g:'baking' },
-  { id:'muka', w:'му-ка', g:'baking' },
+  { id:'muka', w:'му-ка', say:'мука́', g:'baking' },
   { id:'sahar', w:'са-хар', g:'baking' },
   { id:'myod', w:'мёд', g:'baking' },
   { id:'pryanik', w:'пря-ник', g:'baking' },

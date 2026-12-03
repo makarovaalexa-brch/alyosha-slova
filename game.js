@@ -24,6 +24,8 @@ function ruVoice() {
 // ----- helpers -----
 const $ = s => document.querySelector(s);
 const plain = s => s.replace(/-/g, '');
+// what the voice reads: x.say (with a stress mark, e.g. 'мука́' = flour, not 'му́ка') when the plain spelling is misread
+const spoken = x => x.say || plain(x.w);
 const syls = w => w.split(/[- ]/);                       // 'Дед Мо-роз' -> ['Дед','Мо','роз']
 const img = x => `words/${x.id}.jpg`;
 const canBuild = x => syls(x.w).length > 1 && !x.w.includes(' ');
@@ -77,7 +79,7 @@ function ask(step, t, st) {
 
     if (step === 'meet') {
       st.innerHTML = `<button class="pic"><img src="${img(t)}"></button><div class="big" id="wd">${sylHTML(t.w)}</div>`;
-      const play = () => { sweep($('#wd')); say(plain(t.w)); };
+      const play = () => { sweep($('#wd')); say(spoken(t)); };
       st.querySelector('.pic').onclick = play; $('#wd').onclick = play;
       st.appendChild(more); done(); setTimeout(play, 300); return;
     }
@@ -85,12 +87,12 @@ function ask(step, t, st) {
     if (step === 'find') {
       const opts = shuffle([t, ...near(t, 2)]);
       st.innerHTML = `<div style="display:flex;align-items:center;gap:24px"><button class="speaker pulse">🔊</button><div class="big" id="wd" style="font-size:60px">${sylHTML(t.w)}</div></div><div class="row">${opts.map((o, i) => `<button class="pic" data-i="${i}"><img src="${img(o)}"></button>`).join('')}</div>`;
-      const sp = st.querySelector('.speaker'); sp.onclick = () => { sp.classList.remove('pulse'); sweep($('#wd')); say(plain(t.w)); };
+      const sp = st.querySelector('.speaker'); sp.onclick = () => { sp.classList.remove('pulse'); sweep($('#wd')); say(spoken(t)); };
       let solved = false;
       st.querySelectorAll('.row .pic').forEach(b => b.onclick = async () => {
         if (solved) return; const o = opts[+b.dataset.i];
-        if (o === t) { solved = true; b.classList.add('ok'); st.querySelectorAll('.row .pic').forEach(x => x !== b && x.classList.add('fade')); done(); celebrate(); say('Да!', plain(t.w)); }
-        else { miss(); wrong(b); say(plain(t.w)); }
+        if (o === t) { solved = true; b.classList.add('ok'); st.querySelectorAll('.row .pic').forEach(x => x !== b && x.classList.add('fade')); done(); celebrate(); say('Да!', spoken(t)); }
+        else { miss(); wrong(b); say(spoken(t)); }
       });
       st.appendChild(more); setTimeout(() => sp.click(), 400); return;
     }
@@ -98,12 +100,12 @@ function ask(step, t, st) {
     if (step === 'word') {
       const opts = shuffle([t.w, ...near(t, 2).map(x => x.w)]);
       st.innerHTML = `<button class="pic"><img src="${img(t)}"></button><div class="row">${opts.map((o, i) => `<button class="word" data-i="${i}">${sylHTML(o)}</button>`).join('')}</div>`;
-      const pic = st.querySelector('.pic'); pic.onclick = () => say(plain(t.w));
+      const pic = st.querySelector('.pic'); pic.onclick = () => say(spoken(t));
       let solved = false;
       st.querySelectorAll('.word').forEach(b => b.onclick = async () => {
         if (solved) return; const o = opts[+b.dataset.i];
-        if (o === t.w) { solved = true; b.classList.add('ok'); st.querySelectorAll('.word').forEach(x => x !== b && x.classList.add('fade')); sweep(b); done(); celebrate(); say('Да!', plain(t.w)); }
-        else { miss(); wrong(b); say(plain(t.w)); }
+        if (o === t.w) { solved = true; b.classList.add('ok'); st.querySelectorAll('.word').forEach(x => x !== b && x.classList.add('fade')); sweep(b); done(); celebrate(); say('Да!', spoken(t)); }
+        else { miss(); wrong(b); say(spoken(t)); }
       });
       st.appendChild(more); setTimeout(() => pic.click(), 400); return;
     }
@@ -114,7 +116,7 @@ function ask(step, t, st) {
       let solved = false;
       st.querySelectorAll('.row .pic').forEach(b => b.onclick = async () => {
         if (solved) return; const o = opts[+b.dataset.i];
-        if (o === t) { solved = true; b.classList.add('ok'); st.querySelectorAll('.row .pic').forEach(x => x !== b && x.classList.add('fade')); sweep($('#wd')); done(); celebrate(); say('Да!', plain(t.w)); }
+        if (o === t) { solved = true; b.classList.add('ok'); st.querySelectorAll('.row .pic').forEach(x => x !== b && x.classList.add('fade')); sweep($('#wd')); done(); celebrate(); say('Да!', spoken(t)); }
         else { miss(); wrong(b); }   // no sound: he has to read it
       });
       st.appendChild(more); return;
@@ -126,21 +128,21 @@ function ask(step, t, st) {
       const tiles = shuffle([...syl, pick(herrings, 1)[0]]).map((s, i) => ({ s, i }));
       const slots = syl.map(() => null);
       st.innerHTML = `<button class="pic" style="width:min(260px,30vh);height:min(260px,30vh)"><img src="${img(t)}"></button>
-        <div class="row" id="slots"></div><button class="check" id="go">➜</button><div class="row" id="pool"></div>`;
-      const pic = st.querySelector('.pic'); pic.onclick = () => say(plain(t.w));
+        <div class="row" id="slots"></div><button class="check" id="chk">➜</button><div class="row" id="pool"></div>`;
+      const pic = st.querySelector('.pic'); pic.onclick = () => say(spoken(t));
       // Tap only, no dragging: tap a syllable below -> it hops into the first empty box and is read out;
       // tap a syllable in a box -> it hops back down and is read out.
       // When all boxes are full the app reads out what he built; only THEN the ➜ button appears (no rushing through),
       // and only ➜ checks it: he can still fix it first. Colours only after ➜.
       let solved = false;
-      const go = st.querySelector('#go');
+      const go = st.querySelector('#chk');
       const full = () => !slots.includes(null);
       const place = ti => {
         if (solved) return;
         const k = slots.indexOf(null); if (k < 0) return;
         slots[k] = ti; draw();
         if (!full()) return say(tiles[ti].s);
-        say(slots.map(x => tiles[x].s).join('')).then(ok => { if (ok && full() && !solved) go.classList.add('on'); });
+        say((b => b === plain(t.w) ? spoken(t) : b)(slots.map(x => tiles[x].s).join(''))).then(ok => { if (ok && full() && !solved) go.classList.add('on'); });
       };
       const back = k => { if (solved) return; const ti = slots[k]; slots[k] = null; draw(); say(tiles[ti].s); };
       const bad = k => slots[k] != null && tiles[slots[k]].s !== syl[k];
@@ -161,7 +163,7 @@ function ask(step, t, st) {
         go.classList.remove('on');
         if (slots.every((ti, k) => tiles[ti].s === syl[k])) {
           solved = true; st.querySelectorAll('.slot').forEach(s => s.classList.add('ok'));
-          done(); celebrate(); say('Да!', plain(t.w));
+          done(); celebrate(); say('Да!', spoken(t));
         } else {   // red = wrong, green = right; then only the wrong syllables go back
           miss();
           st.querySelectorAll('.slot').forEach(s => s.classList.add(bad(+s.dataset.k) ? 'no' : 'ok'));

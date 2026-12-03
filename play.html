@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Алёша · Слова</title>
-<link rel="stylesheet" href="game.css?v=15">
+<link rel="stylesheet" href="game.css?v=16">
 <style>
 .top { display:flex; align-items:center; gap:16px; padding:12px 20px; min-height:76px; }
 .top .stars { margin-left:auto; font-size:42px; color:var(--gold); font-weight:700; background:#fff; border-radius:18px; padding:6px 18px; box-shadow:0 3px 0 #0002; }
@@ -104,10 +104,10 @@ body.playing .snow { opacity:0; }
 <main id="stage"></main>
 <button class="mama" onclick="location.href='parent.html'">для мамы</button>
 
-<script src="words-data.js?v=15"></script>
-<script src="game.js?v=15"></script>
-<script src="progress.js?v=15"></script>
-<script src="videos.js?v=15"></script>
+<script src="words-data.js?v=16"></script>
+<script src="game.js?v=16"></script>
+<script src="progress.js?v=16"></script>
+<script src="videos.js?v=16"></script>
 <script>
 const data = loadAll(); applyVoice(data);
 const CH = CHAPTERS.find(c => c.id === data.settings.chapter) || CHAPTERS[0];   // current chapter sets the look
@@ -132,7 +132,7 @@ function home() {
   $('#stage').innerHTML = `<div class="center" style="margin-top:2vh;gap:18px">
     <div class="hero"><img src="${CH.hero}" alt=""></div>
     <div class="title-x">Привет, Алёша!<small>${CH.icon} ${CH.title}</small></div>
-    <div class="row-btns"><button class="play" id="go">Играть ▶</button>
+    <div class="row-btns"><button class="play" id="go">${data.current && data.current.day === today() ? 'Дальше играть ▶ ' + data.current.i + ' / ' + data.settings.sessionLength : 'Играть ▶'}</button>
     <button class="play alt" id="cards">Мои слова ⭐ ${learned} / ${OPEN.length}</button></div></div>`;
   $('#go').onclick = session; $('#cards').onclick = () => collection();
 }
@@ -154,7 +154,7 @@ function collection(fresh = []) {
       W.filter(w => w.g === g).map(w => cardHTML(w, fresh.includes(w.id) ? 'new' : '')).join('') + '</div>').join('');
   }).join('') +
     `<div class="center" style="margin:30px 0"><button class="next on" id="back">Назад</button></div></div>`;
-  document.querySelectorAll('.coll .card.done, .coll .card.learning').forEach((c, i) => { const w = W.find(x => c.querySelector('img').getAttribute('src') === img(x)); c.onclick = () => say(plain(w.w)); });
+  document.querySelectorAll('.coll .card.done, .coll .card.learning').forEach((c, i) => { const w = W.find(x => c.querySelector('img').getAttribute('src') === img(x)); c.onclick = () => say(spoken(w)); });
   $('#back').onclick = home;
 }
 
@@ -171,15 +171,18 @@ async function reveal(w) {
   const r = document.createElement('div'); r.className = 'reveal';
   r.innerHTML = `<div class="msg">Новое слово!</div>${cardHTML(w)}<button class="next on">Ура! ➜</button>`;
   document.body.appendChild(r); chime();
-  await say('Новое слово!', plain(w.w));
+  await say('Новое слово!', spoken(w));
   await new Promise(res => r.querySelector('.next').onclick = () => { hush(); r.remove(); res(); });
 }
 
 async function session() {
   topMode(true);
   const s = data.settings, state = { asked: new Map(), last: null, fresh: 0 };
-  let wrong = 0, own = 0; const fresh = [];
-  for (let i = 0; i < s.sessionLength; i++) {
+  // A session closed half-way is picked up again (same day): same question count, stars and new words so far,
+  // so closing the app never pushes the cartoon further away. Word progress itself is saved after every answer anyway.
+  const cur = data.current && data.current.day === today() ? data.current : { day: today(), i: 0, own: 0, wrong: 0, fresh: [] };
+  let wrong = cur.wrong, own = cur.own; const fresh = cur.fresh;
+  for (let i = cur.i; i < s.sessionLength; i++) {
     $('#fill').style.width = (100 * i / s.sessionLength) + '%';
     const w = nextWord(data, state);
     if (!w) break;
@@ -189,13 +192,15 @@ async function session() {
     const r = await ask(step, w, $('#stage'));
     const what = record(data, w, step, r.firstTry);
     if (step !== 'meet') { if (r.firstTry) { own++; data.stars++; flyStar(); showStars(); } else wrong++; }
+    if (what === 'learned') fresh.push(w.id);
+    data.current = { day: cur.day, i: i + 1, own, wrong, fresh };
     saveAll(data);
     if (what === 'up') { mini(w, true); chime(); }
-    if (what === 'learned') { fresh.push(w.id); await reveal(w); }
+    if (what === 'learned') await reveal(w);
   }
   $('#fill').style.width = '100%';
   data.sessions.push({ day: today(), own, wrong, learned: fresh.length });
-  saveAll(data);
+  delete data.current; saveAll(data);
   end(own, wrong, fresh);
 }
 
@@ -207,7 +212,7 @@ function end(own, wrong, fresh) {
     <div class="msg">${tried ? 'Молодец! +' + own + ' ⭐' : 'Давай в следующий раз медленно'}</div>
     ${tried ? '<button class="play" id="song">Песенка 🎵</button>' : ''}
     <button class="play alt" id="cards">Мои слова ⭐</button></div>`;
-  if (tried) $('#song').onclick = song;
+  if (tried) { $('#song').onclick = song; loadYT(); }
   $('#cards').onclick = () => collection(fresh);
 }
 
@@ -242,7 +247,11 @@ function playPrize(id) {
   };
   if (window.YT && YT.Player) return make();
   window.onYouTubeIframeAPIReady = make;
-  if (!document.getElementById('ytapi')) { const sc = document.createElement('script'); sc.id = 'ytapi'; sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc); }
+  loadYT();
+}
+function loadYT() {
+  if (!location.protocol.startsWith('http') || document.getElementById('ytapi')) return;
+  const sc = document.createElement('script'); sc.id = 'ytapi'; sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc);
 }
 
 // ---------- decorations ----------
