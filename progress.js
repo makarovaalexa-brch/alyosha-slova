@@ -9,7 +9,7 @@
 // - At most maxLearning words (default 6) on stages 1–5 at once; a new word comes in as soon as one is learned.
 //   No other limit on new words per session.
 // - Learned cards are never taken away. They come back for review after 1, 3, 7, 14, 30 days, then
-//   every 30; a miss sends the word back to «читаю сам» practice behind the scenes (card stays).
+//   every 30, always as «читаю сам»; a miss sends the word back to «читаю сам» practice behind the scenes (card stays).
 // - Chapters (themes): new words and learning slots only from the current chapter.
 //   Learned words from ALL chapters keep their reviews, plus up to oldPerSession extra
 //   questions on earlier-chapter words each session (learned or half-learned), so earlier themes are never dropped.
@@ -37,7 +37,7 @@ const byOrder = () => [...W].sort((a, b) => GROUP_ORDER.indexOf(a.g) - GROUP_ORD
 function stepFor(d, w) {
   const p = wp(d, w.id);
   if (p.stage <= 1) return 'meet';
-  if (p.stage === 6) return pick(canBuild(w) ? ['find', 'word', 'read', 'build'] : ['find', 'word', 'read'], 1)[0];  // review
+  if (p.stage === 6) return 'read';   // review: «читаю сам» only (meaning + reading, no spelling)
   return STAGE_STEP[p.stage];
 }
 
